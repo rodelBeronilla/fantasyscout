@@ -1526,9 +1526,14 @@ test("a week page with one team (a playoff bye) is read, kept on Yahoo's side, a
   await page.goto('/league/?league=nba');
   const code = await bookmarkletCode(page);
   await yahooLeague(page);
-  // in week 1, teams 1 and 2 each have a bye: each one's page shows its own row alone
+  // in week 1, teams 1 and 2 each have a bye: each one's page has two table rows, as a real bye page does (#1119),
+  // its own and a second without a team link (hand-written to that shape: a name-less row of dashes)
   const pair = readFileSync('tests/fixtures/data/yahoo/week-1-1v2.html', 'utf8');
-  const alone = (keep: 'First' | 'Alt Last') => pair.replace(keep === 'First' ? /<tr class="Alt Last">[\s\S]*?<\/tr>/ : /<tr class="First">[\s\S]*?<\/tr>/, '');
+  const noTeam = '<tr class="Alt Last"><td><div><div><span>Bye</span></div></div></td>' + '<td><div>-/-</div></td><td><div>-</div></td>'.repeat(2) + '<td><div>-</div></td>'.repeat(7) + '</tr>';
+  const alone = (keep: 'First' | 'Alt Last') =>
+    keep === 'First'
+      ? pair.replace(/<tr class="Alt Last">[\s\S]*?<\/tr>/, noTeam)
+      : pair.replace(/<tr class="First">[\s\S]*?<\/tr>/, '').replace(/<tbody>\s*/, '<tbody>\n' + noTeam.replace('Alt Last', 'First'));
   await page.route(/\/nba\/12345\/matchup\?week=1&mid1=(1|2)$/, (route) =>
     route.fulfill({ contentType: 'text/html', body: alone(route.request().url().endsWith('mid1=1') ? 'First' : 'Alt Last') }),
   );
@@ -1596,6 +1601,8 @@ async function playoffRuns(page: Page, from: number, runs: Record<string, string
 }
 
 const LEFT_LINE = "Yahoo's matchup page showed other matchups and not the team asked for, so these have no totals: ";
+/** What the manager can do about it (#1119). */
+const LEFT_DO = ' Run the bookmark again later: it asks again, and a finished week is kept once two reads agree.';
 
 test("in the playoffs, a team whose page is Yahoo's matchup page for the week but shows other teams is set aside and named; any other page stops the reading (#1063)", async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
@@ -1605,23 +1612,80 @@ test("in the playoffs, a team whose page is Yahoo's matchup page for the week bu
   // Run 2: team 1's page is Yahoo's error page. Run 3: team 1's page has no table.
   await playoffRuns(page, 3, [{ '3/1': 'week-3-2v3.html', '3/4': 'week-3-2v3.html' }]);
   await expect(page.getByTestId('yahoo-weeks')).toHaveText("Every matchup's category totals from Yahoo: weeks 1–2 final, week 3 so far.");
-  await expect(page.getByTestId('yahoo-weeks-left')).toHaveText(`${LEFT_LINE}Dunk Dynasty and Fourth Quarter in week 3.`);
+  await expect(page.getByTestId('yahoo-weeks-left')).toHaveText(`${LEFT_LINE}Dunk Dynasty and Fourth Quarter in week 3.${LEFT_DO}`);
   await expect(page.getByTestId('yahoo-weeks-stop')).toHaveCount(0);
   expect((await storedWeeks(page)).weeks.find((w) => w.week === 3)?.points.map((p) => p !== null)).toEqual([false, true, true, false]);
   for (const body of [YAHOO_ERROR_PAGE, '<!doctype html><html><body><div id="matchup"><p>No matchup this week.</p></div></body></html>']) {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await playoffRuns(page, 3, [{ '3/1': body }]);
     await expect(page.getByTestId('yahoo-weeks-stop')).toHaveText(
-      'Yahoo did not answer the matchup page for week 3 (Dunk Dynasty), so that week and the ones after it were not read; run the bookmark again later.',
+      'Yahoo answered the matchup page for week 3 (Dunk Dynasty) with an error page, not a matchup page, so that week and the ones after it were not read; run the bookmark again later.',
     );
     await expect(page.getByTestId('yahoo-weeks-left')).toHaveCount(0);
   }
 });
 
+/** Week 2's page for team 1 as `body` (a fixture's name or HTML), on the fixture league, one run; the page's address is the week 2 page asked for. */
+async function weekTwoAnswers(page: Page, body: string) {
+  await playoffRuns(page, 20, [{ '2/1': body }]);
+}
+
+test("a matchup page that is another week's is never kept under the week asked for: the reading stops and the line names both weeks (#1119)", async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
+  test.setTimeout(120_000); // the week pages a second apart
+  // Asked for week 2, team 1, Yahoo answers with week 1's page (matchupweek says matchup_week=1): its totals are week 1's
+  await weekTwoAnswers(page, 'week-1-1v2.html');
+  await expect(page.getByTestId('yahoo-weeks')).toHaveText("Every matchup's category totals from Yahoo: week 1 final.");
+  await expect(page.getByTestId('yahoo-weeks-stop')).toHaveText(
+    'Yahoo answered the matchup page for week 2 (Dunk Dynasty) with the page for week 1, which is not kept as week 2, so that week and the ones after it were not read; run the bookmark again later.',
+  );
+  expect((await storedWeeks(page)).weeks.map((w) => w.week)).toEqual([1]);
+  // a page of another week for a team, with the team in it, was the case before: the same stop for a week that is not asked for either
+  const other = readFileSync('tests/fixtures/data/yahoo/week-2-1v3.html', 'utf8').replace('matchup_week=2', 'matchup_week=12');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await weekTwoAnswers(page, other);
+  await expect(page.getByTestId('yahoo-weeks-stop')).toContainText('with the page for week 12');
+});
+
+test("a page with three rows, and a page that does not say which week it shows, stop the reading as pages that are not matchup pages, not as 'did not answer' (#1119)", async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
+  test.setTimeout(120_000); // the week pages a second apart
+  const real = readFileSync('tests/fixtures/data/yahoo/week-2-1v3.html', 'utf8');
+  const row = /<tr class="Alt Last">[\s\S]*?<\/tr>/.exec(real)![0];
+  const three = real.replace(row, row.replace('Alt Last', 'Alt') + row.replace('/nba/12345/3', '/nba/12345/4'));
+  const unmarked = real.replace(/<section class="Mod" id="matchupweek"[^>]*><\/section>/, '');
+  const said = 'Yahoo answered the matchup page for week 2 (Dunk Dynasty) with an error page, not a matchup page, so that week and the ones after it were not read; run the bookmark again later.';
+  for (const body of [three, unmarked]) {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await weekTwoAnswers(page, body);
+    await expect(page.getByTestId('yahoo-weeks-stop')).toHaveText(said);
+  }
+});
+
+test("when the settings page fails in a playoff week, the line for a page without the team says so (#1119)", async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
+  test.setTimeout(120_000); // the week pages a second apart
+  await page.route('**/board/nba.json', (route) => route.fulfill({ path: 'tests/fixtures/data/builds/fixture/board/wnba.json' }));
+  await page.goto('/league/?league=nba');
+  await expect(page.getByTestId('yahoo-bookmarklet-link')).toHaveAttribute('href', /^javascript:/);
+  const code = (await page.getByTestId('yahoo-bookmarklet-link').getAttribute('href')) ?? '';
+  await yahooLeague(page);
+  await page.route(/\/nba\/12345\/settings$/, (route) => route.fulfill({ status: 500, body: 'Yahoo error' }));
+  // week 3's page for team 1 is Yahoo's week-3 page showing other teams, and the playoff weeks are not known
+  await page.route(/\/nba\/12345\/matchup\?week=3&mid1=1$/, (route) => route.fulfill({ path: 'tests/fixtures/data/yahoo/week-3-2v3.html' }));
+  await page.goto('/data/yahoo/league.html');
+  await page.evaluate(code.slice('javascript:'.length));
+  await expect(page).toHaveURL(/\/league\/\?league=nba$/, { timeout: 30_000 });
+  await expect(page.getByTestId('yahoo-weeks-stop')).toContainText("did not show Dunk Dynasty");
+  await expect(page.getByTestId('yahoo-weeks-stop')).toContainText("Yahoo's settings page did not answer either, so the playoff weeks were not known");
+});
+
 test('a finished playoff week is kept on the device only once two reads after it agree, so a wrong first read heals on the next run (#1063)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
   test.setTimeout(180_000); // five runs, the week pages a second apart
-  // The playoffs start in week 2, which is over (this week is week 3).
+  // The playoffs start in week 2, which is over (this week is week 3). As in the test above, the pages
+  // for teams 1 and 3 in week 2 are stand-ins: Yahoo's week-2 page for another matchup, not a page
+  // of a team in a week it has no matchup, which has not been seen yet.
   const asked = await playoffRuns(page, 2, [
     // the first run after the week meets Yahoo's error page for team 1: the reading stops there
     { '2/1': YAHOO_ERROR_PAGE },
@@ -1641,7 +1705,7 @@ test('a finished playoff week is kept on the device only once two reads after it
   const same = { '2/1': 'week-2-2v4.html', '2/3': 'week-2-2v4.html' };
   const again = await playoffRuns(page, 2, [same, same, same]);
   expect(again.map((pages) => pages.filter((p) => p.includes('week=2')).length)).toEqual([3, 3, 0]);
-  await expect(page.getByTestId('yahoo-weeks-left')).toHaveText(`${LEFT_LINE}Dunk Dynasty and Triple Doubles in week 2.`);
+  await expect(page.getByTestId('yahoo-weeks-left')).toHaveText(`${LEFT_LINE}Dunk Dynasty and Triple Doubles in week 2.${LEFT_DO}`);
 });
 
 test('a Yahoo copy with no weeks says the week-by-week view needs the new bookmark; a copy with weeks, or a league by hand, does not (#1070)', async ({ page }) => {
