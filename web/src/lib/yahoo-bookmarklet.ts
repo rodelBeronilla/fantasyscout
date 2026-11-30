@@ -40,6 +40,8 @@ export interface YahooPayload extends YahooPages {
   /** Yahoo's id of the manager's team, where the page said which one that is. */
   mine: number | null;
   teams: YahooTeam[];
+  /** Yahoo's ids of the teams whose page did not answer, so the league here is short of them (#1140). */
+  unread?: number[];
   /** The player links read and not taken, with the reason (#1018). */
   rejected: YahooRejected[];
 }
@@ -197,7 +199,11 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
     // what each team page read for its roster says the team is called, settled below (#1047)
     const fromPages = new Map<number, { title: string; said: string[] }>();
     let misses = 0;
+    // the teams whose page did not answer (#1140); with no team links on the page, a miss may be an id past the league's last team, so it waits for a later team to be read
+    const unread: number[] = [];
+    let pending: number[] = [];
     for (const t of ids) {
+      let hard = false;
       let players: Row[] = inPage.get(t) || [];
       const name = names.get(t) || '';
       if (!players.length) {
@@ -205,6 +211,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           const res = await fetch(base + t, { credentials: 'include' });
           const text = await res.text();
           if (capture) pages.push({ url: base + t, status: res.status, html: text });
+          if (res.status >= 500) hard = true;
           if (res.ok) {
             const page = new DOMParser().parseFromString(text, 'text/html');
             players = rosterOf(page);
@@ -225,13 +232,18 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           }
         } catch {
           players = [];
+          hard = true;
         }
       }
       if (!players.length) {
         misses += 1;
+        if (names.size || hard) unread.push(t);
+        else pending.push(t);
         if (!names.size && misses >= 2) break;
         continue;
       }
+      unread.push(...pending);
+      pending = [];
       teams.push({ id: t, name: name || 'Team ' + t, players });
     }
     if (!teams.length) {
@@ -422,6 +434,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       leagueId,
       mine,
       teams,
+      ...(unread.length ? { unread: unread.sort((x, y) => x - y) } : {}),
       records,
       ...(matchup ? { matchup } : {}),
       settings,
@@ -483,7 +496,7 @@ export function parseYahooHash(hash: string): YahooPayload | null {
   const m = hash.match(/^#yahoo=(.+)$/);
   if (!m || !m[1]) return null;
   try {
-    const raw = JSON.parse(decodeURIComponent(m[1])) as { v?: unknown; leagueId?: unknown; mine?: unknown; teams?: unknown; records?: unknown; matchup?: unknown; settings?: unknown; adds?: unknown; addsCount?: unknown; weekLabels?: unknown; weeks?: unknown; weeksStop?: unknown; rejected?: unknown };
+    const raw = JSON.parse(decodeURIComponent(m[1])) as { v?: unknown; leagueId?: unknown; mine?: unknown; teams?: unknown; records?: unknown; matchup?: unknown; settings?: unknown; adds?: unknown; addsCount?: unknown; weekLabels?: unknown; weeks?: unknown; weeksStop?: unknown; rejected?: unknown; unread?: unknown };
     // Only the current bookmark is read (#1018): an older one dropped players silently, and the
     // League page asks for it to be added again (yahooHashVersion, YAHOO_OUTDATED).
     if (raw.v !== YAHOO_PAYLOAD_VERSION || !Array.isArray(raw.teams) || !raw.teams.length) return null;
@@ -499,8 +512,9 @@ export function parseYahooHash(hash: string): YahooPayload | null {
       .filter((r): r is { name: unknown; reason: unknown } => !!r && typeof r === 'object' && 'name' in r)
       .map((r) => ({ name: String(r.name).slice(0, 60), reason: String(r.reason ?? '').slice(0, 80) }))
       .slice(0, 100);
+    const unread = (Array.isArray(raw.unread) ? raw.unread : []).filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i > 0 && i < 1000 && !teams.some((t) => t.id === i)).slice(0, 100); // def: no league has a hundred teams unread
     return teams.length
-      ? { v: 4, leagueId: String(raw.leagueId ?? ''), mine: typeof raw.mine === 'number' ? raw.mine : null, teams, rejected, ...pages }
+      ? { v: 4, leagueId: String(raw.leagueId ?? ''), mine: typeof raw.mine === 'number' ? raw.mine : null, teams, ...(unread.length ? { unread } : {}), rejected, ...pages }
       : null;
   } catch {
     return null;
@@ -624,6 +638,8 @@ export function applyYahooImport(
         ...(weeks.length ? { weeks } : {}),
         // with the asked team's name, for the League page's line (#1063)
         ...(payload.weeksStop ? { weeksStop: { ...payload.weeksStop, ...stopTeam(payload) } } : {}),
+        // the teams whose page did not answer: the league here is short of them (#1140)
+        ...(payload.unread?.length ? { unread: payload.unread } : {}),
       },
     },
     matched,

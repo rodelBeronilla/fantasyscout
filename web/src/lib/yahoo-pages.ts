@@ -197,6 +197,17 @@ export function weeksLines(
 }
 
 /**
+ * The League page's line when team pages did not answer at the import (#1140): which teams, by
+ * Yahoo's number, and that the league here is incomplete; null when every team was read.
+ */
+export function unreadLine(unread: number[] | undefined): string | null {
+  if (!unread?.length) return null;
+  const ids = unread.map((i) => `team ${i}`);
+  const who = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}` : ids[0];
+  return `Yahoo did not answer the page of ${who}, so this league is incomplete: ${unread.length === 1 ? 'that team is' : 'those teams are'} not in it. Run the bookmark again later.`;
+}
+
+/**
  * The adds used this week and the weekly limit from the team page's line (#1028), e.g. "You have
  * used 0 of your 4 player adds for this week."; null when the line is not Yahoo's wording.
  */

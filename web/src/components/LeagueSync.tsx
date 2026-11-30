@@ -10,7 +10,7 @@ import { ago, copyAge, espnSetup, espnSyncLine, inSeasonFrom, readEspn, SYNC_EVE
 import { logImport } from '../lib/owner-log';
 import { href } from '../lib/site';
 import { easternDate } from '../lib/today';
-import { weeksLines } from '../lib/yahoo-pages';
+import { unreadLine, weeksLines } from '../lib/yahoo-pages';
 
 type Players = { player_id: string; full_name: string | null }[];
 
@@ -204,7 +204,8 @@ export function YahooWeeks({ setup }: { setup: LeagueSetup }) {
   const source = setup.source;
   if (source?.host !== 'yahoo') return null;
   const { read, stop, left } = weeksLines(source, setup.names);
-  if (!read && !stop) {
+  const unread = unreadLine(source.unread);
+  if (!read && !stop && !unread) {
     // a copy from a bookmark older than #1053 holds no weeks: say so, rather than nothing (#1070)
     return (
       <p className="text-sm" data-testid="yahoo-weeks-none">
@@ -218,6 +219,11 @@ export function YahooWeeks({ setup }: { setup: LeagueSetup }) {
   }
   return (
     <div className="grid gap-0.5 text-sm text-muted">
+      {unread && (
+        <p className="font-medium text-warn" data-testid="yahoo-teams-unread">
+          {unread}
+        </p>
+      )}
       {read && <p data-testid="yahoo-weeks">{read}</p>}
       {left && <p data-testid="yahoo-weeks-left">{left}</p>}
       {stop && <p data-testid="yahoo-weeks-stop">{stop}</p>}

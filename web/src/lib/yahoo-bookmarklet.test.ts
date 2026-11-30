@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_SETTINGS, normalize } from './fantasy-league';
 import nbaBoard from '../../tests/fixtures/data/builds/fixture/board/nba.json';
 import wnbaBoard from '../../tests/fixtures/data/builds/fixture/board/wnba.json';
-import { applyYahooImport, parseYahooHash, rosterName, teamPageNames, yahooHashVersion } from './yahoo-bookmarklet';
+import { applyYahooImport, parseYahooHash, rosterName, teamPageNames, yahooBookmarklet, yahooHashVersion } from './yahoo-bookmarklet';
+import { unreadLine } from './yahoo-pages';
 
 const hash = (payload: unknown) => `#yahoo=${encodeURIComponent(JSON.stringify(payload))}`;
 
@@ -121,5 +122,83 @@ describe("a team's name read from its own page (#1047)", () => {
     const pages = [{ title: title('Springfield Hoops', 'Rim Reapers'), said: [] }, { title: '', said: ['Rim Reapers'] }, { title: '', said: ['Dunk Dynasty'] }];
     expect(teamPageNames(home, pages, [])).toEqual(['', '', 'Dunk Dynasty']);
     expect(teamPageNames(home, pages.slice(2), ['Dunk Dynasty'])).toEqual(['']);
+  });
+});
+
+describe('a team page that does not answer (#1140)', () => {
+  type Fake = { textContent: string; getAttribute: (n: string) => string | null; querySelectorAll: (sel: string) => Fake[]; closest: (sel: string) => Fake | null; parentElement: null };
+  const fake = (textContent: string, href = '', inside: Fake[] = [], row?: Fake): Fake => ({
+    textContent,
+    getAttribute: (n) => (n === 'href' ? href : null),
+    querySelectorAll: () => inside,
+    closest: () => row ?? null,
+    parentElement: null,
+  });
+  /** Runs the bookmark on a fake league page; `ok` is the team ids whose page answers; returns the payload it went to the League page with. */
+  async function run(linked: number[], ok: number[], throwing: number[] = []): Promise<{ teams: { id: number }[]; unread?: number[] }> {
+    const anchors = linked.map((id) => fake('Team ' + id, '/nba/77/' + id));
+    const page = (id: number) => {
+      const slot = fake('PG');
+      const row = fake('', '', [slot]);
+      return { title: '', querySelectorAll: (sel: string) => (sel.includes('/nba/players/') ? ['Alpha', 'Bravo', 'Charlie'].map((n) => fake(`${n} P${id}`, '/nba/players/' + id + '0', [], row)) : []) };
+    };
+    let went = '';
+    const g = globalThis as Record<string, unknown>;
+    const saved = { document: g.document, location: g.location, fetch: g.fetch, DOMParser: g.DOMParser, alert: g.alert };
+    g.document = {
+      body: fake(''),
+      documentElement: { outerHTML: '' },
+      querySelectorAll: (sel: string) => (sel === 'a[href]' ? anchors : []),
+    };
+    const loc = { pathname: '/nba/77/', href: 'https://example.test/nba/77/' };
+    Object.defineProperty(loc, 'href', { get: () => 'https://example.test/nba/77/', set: (v: string) => (went = v) });
+    g.location = loc;
+    g.alert = () => undefined;
+    g.fetch = async (url: string) => {
+      const id = Number(/\/nba\/77\/(\d+)$/.exec(url)?.[1]);
+      if (throwing.includes(id)) throw new Error('offline');
+      return ok.includes(id) ? { ok: true, status: 200, text: async () => 'team ' + id } : { ok: false, status: 404, text: async () => '' };
+    };
+    g.DOMParser = class {
+      parseFromString(text: string) {
+        return page(Number(text.slice(5)));
+      }
+    };
+    try {
+      (0, eval)(yahooBookmarklet('https://app.test/league').replace(/^javascript:/, ''));
+      await vi.waitFor(() => expect(went).not.toBe(''));
+    } finally {
+      Object.assign(g, saved);
+    }
+    return JSON.parse(decodeURIComponent(went.split('#yahoo=')[1]!));
+  }
+
+  it('names the one team whose page failed, and the import carries it to the League page', async () => {
+    const payload = await run([1, 2, 3, 4], [1, 2, 4]);
+    expect(payload.teams.map((t) => t.id)).toEqual([1, 2, 4]);
+    expect(payload.unread).toEqual([3]);
+    const parsed = parseYahooHash(hash({ v: 4, ...payload }))!;
+    const { setup } = applyYahooImport(normalize({ teams: 12 }, DEFAULT_SETTINGS.nba), parsed, [], 1);
+    expect(setup.source?.unread).toEqual([3]);
+    expect(normalize(setup, DEFAULT_SETTINGS.nba).source?.unread).toEqual([3]);
+    expect(unreadLine(setup.source?.unread)).toBe('Yahoo did not answer the page of team 3, so this league is incomplete: that team is not in it. Run the bookmark again later.');
+  });
+
+  it('names both teams when two pages failed, one by an error', async () => {
+    const payload = await run([1, 2, 3, 4], [1, 4], [2]);
+    expect(payload.unread).toEqual([2, 3]);
+    expect(unreadLine(payload.unread)).toContain('team 2 and team 3');
+  });
+
+  it('with no team links, names a team missed before one that answered, not the ids after the last team', async () => {
+    const payload = await run([], [1, 3]);
+    expect(payload.teams.map((t) => t.id)).toEqual([1, 3]);
+    expect(payload.unread).toEqual([2]);
+  });
+
+  it('says nothing when every team answered', async () => {
+    const payload = await run([1, 2], [1, 2]);
+    expect(payload.unread).toBeUndefined();
+    expect(unreadLine(undefined)).toBeNull();
   });
 });
