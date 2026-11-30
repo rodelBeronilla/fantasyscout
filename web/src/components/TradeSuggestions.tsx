@@ -48,7 +48,7 @@ export function TradeSuggestions({
           {/* A phone gets a stacked list, so each suggestion's button is on screen (#455); wider screens the table. */}
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm md:hidden" data-testid="trade-suggestions-list">
             {suggestions.map((s) => (
-              <li key={`${s.give.join()}>${s.get.join()}`} className="grid min-w-0 gap-1 rounded border border-line p-2">
+              <li key={`${s.give.join()}>${s.get.join()}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 rounded border border-line p-2">
                 <p>
                   <span className="text-xs text-muted">You give </span>
                   {nameList(s.give)}

@@ -1055,7 +1055,11 @@ test('Need fit reads the last-ten category columns, and Streamers leaves the lea
   await expect(table.locator('tbody')).toContainText('+7.77');
 
   await page.goto('/league/');
-  await page.getByLabel('Punt PTS').check({ force: true });
+  // a click before the page has hydrated is lost: try again until the box holds it
+  await expect(async () => {
+    await page.getByLabel('Punt PTS').check({ force: true, timeout: 2000 });
+    await expect(page.getByLabel('Punt PTS')).toBeChecked({ timeout: 1000 });
+  }).toPass();
   await page.goto('/streamers/');
   await expect(table.locator('tbody tr').first()).toBeVisible();
   await expect(table.locator('thead [title*="leaving out PTS"]')).toHaveCount(1);

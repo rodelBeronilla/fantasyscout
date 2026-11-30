@@ -60,7 +60,7 @@ export function BuySellCard({
             <Unvalidated issue={903} what="Sell high" />
           </h3>
           {swings.sellHigh.length ? (
-            <ul className="grid gap-1 text-sm" data-testid="sell-high">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 text-sm" data-testid="sell-high">
               {swings.sellHigh.map((s) => (
                 <SwingRow key={s.id} s={s} name={nameOf(s.id)} team={null} action="Offer" onAction={() => onOffer(s.id)} />
               ))}
@@ -77,7 +77,7 @@ export function BuySellCard({
             {league === 'wnba' && <Unvalidated issue={904} what="Buy low in the WNBA" />}
           </h3>
           {swings.buyLow.length ? (
-            <ul className="grid gap-1 text-sm" data-testid="buy-low">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 text-sm" data-testid="buy-low">
               {swings.buyLow.map((s) => (
                 <SwingRow
                   key={s.id}

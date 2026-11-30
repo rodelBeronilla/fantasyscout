@@ -37,7 +37,7 @@ const toneOf = (x: number, even: number) => (x > even ? 'text-good' : x < -even 
 
 function Tile({ label, value, sub, testid, tone }: { label: string; value: ReactNode; sub: ReactNode; testid: string; tone: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-bg p-2 sm:p-3" data-testid={testid}>
+    <div className="min-w-0 rounded-lg border border-line bg-bg p-2 [overflow-wrap:anywhere] sm:p-3" data-testid={testid}>
       <p className="text-[10px] font-medium tracking-wide text-muted uppercase sm:text-xs">{label}</p>
       <p className={`mt-0.5 text-sm font-semibold tabular-nums sm:text-lg ${tone}`}>{value}</p>
       <p className="hidden text-xs text-muted sm:block">{sub}</p>
@@ -93,7 +93,7 @@ export function TradeScorecard({
     : null;
   const callShown = calls || call === 'bad';
   return (
-    <div className="grid gap-3" data-testid="trade-scorecard">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3" data-testid="trade-scorecard">
       {callShown && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={`rounded-full border-2 px-3 py-0.5 text-sm font-semibold ${TONE[call]}`} data-testid="trade-call">

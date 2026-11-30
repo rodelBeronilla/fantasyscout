@@ -320,7 +320,7 @@ export default function TradeAnalyzer() {
       .sort((a, b) => pick(worth.get(b.player_id) ?? NO_WORTH) - pick(worth.get(a.player_id) ?? NO_WORTH));
     if (!roster.length) return <p className="text-xs text-muted">No players on this roster yet: add them on the League page, or search below.</p>;
     return (
-      <ul className="grid gap-0.5 text-sm" data-testid={`roster-${side}`}>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5 text-sm" data-testid={`roster-${side}`}>
         {roster.map((p) => (
           <li key={p.player_id}>
             <label className="flex cursor-pointer items-center gap-2">
@@ -342,7 +342,7 @@ export default function TradeAnalyzer() {
 
   const sideCard = (side: Side, title: string, team: number | null, picked: string[]) => (
     <Card title={title} id={`trade-${side}`}>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {hasRosters && team !== null && team >= 0 && (
           <div>
             {side === 'get' ? (
@@ -451,7 +451,7 @@ export default function TradeAnalyzer() {
       )}
 
       {current === 'build' && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
           {sideCard('give', 'You give', hasRosters ? setup.mine : null, give)}
           {sideCard('get', 'You get', hasRosters ? partnerTeam : null, get)}
         </div>
@@ -534,7 +534,7 @@ export default function TradeAnalyzer() {
               />
             </div>
           )}
-          <div className="grid gap-2 text-sm" data-testid="trade-verdict">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm" data-testid="trade-verdict">
             {fair && fair.severity !== 'fine' && (
               <div
                 role="alert"
