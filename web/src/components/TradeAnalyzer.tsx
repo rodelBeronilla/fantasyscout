@@ -22,7 +22,7 @@ import { type CategoryEffect, findTrades, type FoundTrade, nearestInValue, openS
 import { NO_WORTH, teamChange, timingNotes, type TradePlayer, tradeSide } from '../lib/trade-players';
 import { hasWeekGames, recentForm, type ValueUnit } from '../lib/week-value';
 import { SHOWS, showsBuyLow } from '../lib/visibility';
-import { eachCall, importOf, previewCall, tradeSubject, useOwnerPreview } from '../lib/owner-preview';
+import { eachCall, importOf, previewCall, tradeSubject, useOwnerPreview, verdictNaive, verdictValue } from '../lib/owner-preview';
 import { OwnerPreview } from './OwnerPreview';
 import { BuySellCard } from './BuySellCard';
 import { describeSettings } from './LeagueParts';
@@ -44,15 +44,6 @@ type PlayerRow = TradePlayer;
 
 /** A player's worth under the league's settings (league-model.ts). */
 type Value = Worth;
-/** The verdict's category outcome for both teams, in words, for the log: a bare "you" or "win-win" says nothing. */
-const BOTH_WORDS: Record<NonNullable<ReturnType<typeof objective>>, string> = {
-  'win-win': 'both teams gain',
-  you: 'only you gain',
-  them: 'only the partner gains',
-  even: 'neither moves much',
-  neither: 'neither gains',
-};
-
 type Side = 'give' | 'get';
 
 const input = 'rounded border border-line bg-bg px-2 py-1 text-sm';
@@ -628,7 +619,7 @@ export default function TradeAnalyzer() {
           call={previewCall({
             call: 'trade-verdict',
             subject: tradeSubject(give, get),
-            value: [
+            value: verdictValue(
               fair.severity !== 'fine'
                 ? `bad (${fair.severity})`
                 : fair.even
@@ -638,11 +629,9 @@ export default function TradeAnalyzer() {
                     : (fair.categories ?? 0) * 10 + fair.value.share >= 0
                       ? 'favours you'
                       : 'favours partner',
-              verdictBoth && `categories: ${BOTH_WORDS[verdictBoth]}`,
-            ]
-              .filter(Boolean)
-              .join(', '),
-            naive: `value ${net >= 0 ? '+' : ''}${net.toFixed(1)} to you`,
+              verdictBoth,
+            ),
+            naive: verdictNaive(net),
           })}
         >
           <TradeScorecard

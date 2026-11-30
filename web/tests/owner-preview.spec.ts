@@ -8,6 +8,7 @@ import type { Page, Route } from '@playwright/test';
 
 import { callKey, keysIn, planBatch, validEvent } from '../../worker/src/owner-log-event';
 import { expect as baseExpect, test } from './fixtures';
+import { expectNoSidewaysScroll } from './viewport';
 
 type Row = { player_id: string };
 
@@ -248,6 +249,24 @@ for (const p of PAGES) {
       expect(e).toMatchObject({ date: '2026-11-02', subject: expect.any(String), value: expect.any(String), build: 'fixture', league: 'yahoo:99:1793631600000' });
       expect(e['naive'] === null || typeof e['naive'] === 'string').toBe(true);
     }
+    // what a logged number is says so (#1065): the verdict's value is a label, not a bare "you"
+    const verdict = calls.find((e) => e['call'] === 'trade-verdict');
+    if (verdict) {
+      expect(verdict['value']).toMatch(/^(bad \(.+\)|fair|judgment call|favours you|favours partner)(, categories: (both teams gain|only you gain|only the partner gains|neither moves much|neither gains))?$/);
+      expect(verdict['value']).not.toMatch(/, (you|them|win-win|even|neither)$/);
+      expect(verdict['naive']).toMatch(/^value [+-]\d+\.\d to you$/);
+    }
+    // sell high's frame holds the sell high list alone: the validated Buy low list stays on its own card
+    const sellHigh = frames.and(page.locator('[data-call="sell-high"]'));
+    if (await sellHigh.count()) {
+      await expect(sellHigh.getByTestId('buy-low')).toHaveCount(0);
+      await expect(sellHigh.getByRole('heading', { name: 'Sell high', exact: true })).toBeVisible();
+      await expect(sellHigh).not.toContainText('Buy low');
+      await expect(sellHigh).not.toContainText('a slump buys for less');
+    }
+    // numbers carry their label
+    const found = frames.and(page.locator('[data-call="trade-finder"]'));
+    if (await found.count()) await expect(found.getByTestId('found-trades')).toContainText('Value you gain');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       const found = await new AxeBuilder({ page }).include('[data-testid="owner-preview"]').withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -276,6 +295,18 @@ test('with no adds left this week, the preview offers no pickup and says so; wit
   const frame = page.getByTestId('owner-preview').and(page.locator('[data-call="top-adds"]'));
   await expect(frame.getByTestId('preview-adds-limit')).toContainText("1 of 4 adds left this week: 3 used: 3 by Yahoo's count at your last import. No more than 1 is offered.");
   await expect(frame.getByTestId('top-add')).toHaveCount(1);
+  // one add on offer: the heading says one, and the window value says what it counts (#1065)
+  await expect(frame.getByRole('heading', { name: /^Top add for your league/ })).toBeVisible();
+  await expect(frame.getByRole('heading', { name: /^Top 3 adds/ })).toHaveCount(0);
+  await expect(frame.getByTestId('top-add')).toContainText(/window value [\d.-]+ \(last-ten production × games\)/);
+  // the swaps count what is listed: never more players to upgrade than swaps shown
+  await page.goto('/team/?league=nba');
+  const swaps = page.getByTestId('owner-preview').and(page.locator('[data-call="swaps"]'));
+  await expect(swaps.getByTestId('upgrades')).toBeVisible();
+  const listed = await swaps.getByTestId('upgrade').count();
+  expect(listed).toBeLessThanOrEqual(1);
+  if (listed > 0) await expect(swaps.getByTestId('roster-verdict')).toContainText(new RegExp(`^${listed} of your \\d+ players can be upgraded`));
+  for (const row of await swaps.getByTestId('upgrade').all()) await expect(row).toContainText(/value, (this week|rest of season)/);
 });
 
 test('the build frame says its add-and-drop lines each use an add; an old Yahoo copy says its adds and waiver wait are not known (#1056)', async ({ page }) => {
@@ -398,6 +429,25 @@ test('the too-close call is logged once, as it settles, when the schedule comes 
   expect(closeCalls[0]!['value']).toBe(settled.posted.find((e) => e['call'] === 'too-close')!['value']);
 });
 
+for (const lateBy of [0, 400, 1500, 3000]) {
+  test(`the too-close call is one entry, the one he reads, when the schedule comes ${lateBy} ms late (#1065)`, async ({ page }) => {
+    await seedLeague(page);
+    await page.goto('/sources/');
+    const log = new Log();
+    await as(page, { switchOn: true, flag: true, owner: true }, log);
+    await page.route('**/schedule/nba.json', async (r) => {
+      await new Promise((done) => setTimeout(done, lateBy));
+      return r.fallback();
+    });
+    await page.goto('/team/?league=nba');
+    await expect(page.getByTestId('owner-preview').and(page.locator('[data-call="too-close"]')).getByTestId('matchup')).toBeVisible();
+    await expect(page.getByTestId('owner-preview').and(page.locator('[data-call="lineup"]')).getByTestId('lineup-plan')).toBeVisible();
+    await page.waitForTimeout(3000);
+    // the log holds the call as finally shown, once: no entry for a call drawn before the schedule answered
+    expect(log.posted.filter((e) => e['call'] === 'too-close')).toHaveLength(1);
+  });
+}
+
 /** The frames' contents a call shows: none of them may be on screen before the log holds the call. */
 const CONTENT = ['matchup', 'matchup-streams', 'lineup-plan', 'upgrades', 'build-plan', 'top-adds'];
 
@@ -485,4 +535,27 @@ test('a second view, and a second tab, store nothing more: the log keeps one ent
   for (const tab of [page, other]) await expect(tab.getByTestId('owner-preview').getByTestId('lineup-plan')).toBeVisible();
   expect(log.posted).toHaveLength(once);
   await other.close();
+});
+
+test('the Trade page, with the preview on and the finder run, fits a 390 px phone (#1065)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { rosters } = await seedLeague(page);
+  await page.goto('/sources/');
+  await as(page, { switchOn: true, flag: true, owner: true });
+  await page.goto(`/trade/?league=nba&give=${rosters[0]![9]}&get=${rosters[1]![0]}`);
+  await expect(page.getByTestId('trade-scorecard')).toBeVisible();
+  const finder = page.getByTestId('owner-preview').and(page.locator('[data-call="finder"]'));
+  await finder.getByTestId('find-trades').click();
+  await expect(page.locator('[data-call="trade-finder"]').getByTestId('found-trades')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expectNoSidewaysScroll(page, 'Trade, preview on, finder run');
+  // no frame's line is cut off on the right
+  const cut = await page
+    .getByTestId('owner-preview')
+    .evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map((e) => e.getAttribute('data-call')));
+  expect(cut).toEqual([]);
+  const overflowing = await page
+    .locator('[data-call="trade-finder"] *')
+    .evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length);
+  expect(overflowing).toBe(0);
 });

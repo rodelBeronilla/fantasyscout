@@ -116,3 +116,9 @@ export function topAdds<R extends AddRow>(input: TopAddsInput<R>): TopAdd<R>[] {
     };
   });
 }
+
+/** The heading of the top adds: one add reads "Top add", never "Top 3 adds" over a list of one. */
+export const topAddsHeading = (shown: number): string => (shown === 1 ? 'Top add' : `Top ${shown || 3} adds`); // display: the heading over an empty list
+
+/** A window value with its label: a bare number says nothing of what it counts. `shown` is the number as formatted. */
+export const windowValueText = (shown: string): string => `window value ${shown} (last-ten production × games)`;

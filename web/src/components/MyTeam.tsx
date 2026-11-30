@@ -35,7 +35,7 @@ import type { TeamWeek } from '../lib/playoff-weeks';
 import { PlayerNoteLine } from './PlayerNoteLine';
 import { usePlayerNotes } from '../lib/player-notes';
 import { SHOWS } from '../lib/visibility';
-import { addsOpen, heldBack, importOf, previewCall, type PreviewCall, tradeSubject, useOwnerPreview, withinAdds } from '../lib/owner-preview';
+import { addsOpen, cutToAdds, importOf, previewCall, type PreviewCall, swapCalls, tradeSubject, useOwnerPreview } from '../lib/owner-preview';
 import { AddsLimit, OwnerPreview } from './OwnerPreview';
 import { SyncLine, useEspnSync } from './LeagueSync';
 import { addsThisWeek, staleOpponent, weekScore } from '../lib/league-sync';
@@ -163,25 +163,6 @@ function Categories({
 
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const dayName = (iso: string) => DAY.format(new Date(`${iso}T12:00:00Z`));
-/** The review with its swaps cut to the adds left, and the players to replace cut to match: the heading counts what is listed. */
-function cutToAdds(review: RosterReview, left: number | null): RosterReview {
-  const upgrades = withinAdds(review.upgrades, left);
-  return { ...review, upgrades, replace: upgrades.length === review.upgrades.length ? review.replace : upgrades.map((u) => u.drop) };
-}
-/** The swaps frame's calls (#1056): each swap shown, those the adds left hold back, the weakest spot when there is no swap, and each "trade, don't drop" name. */
-function swapCalls(review: RosterReview, left: number | null, week: boolean): PreviewCall[] {
-  const offered = withinAdds(review.upgrades, left);
-  const held = heldBack('swaps', review.upgrades.length, offered.length, left);
-  const swaps = offered.map((u) => previewCall({ call: 'swaps', subject: `${u.add} for ${u.drop}`, value: `+${u.gain.toFixed(1)} value gained, ${week ? 'this week' : 'rest of season'}` }));
-  const none = swaps.length || held ? [] : [previewCall({ call: 'swaps', subject: 'none', value: review.optimized ? 'roster optimized: no swap worth making' : 'no swap' })];
-  const weakest =
-    review.optimized && review.weakest?.add && !review.chips.includes(review.weakest.drop)
-      ? [previewCall({ call: 'swaps', subject: `hold ${review.weakest.drop}`, value: `weakest spot; the best free agent, ${review.weakest.add}, ${review.weakest.gap.toFixed(1)}` })]
-      : [];
-  const chips = review.chips.map((id) => previewCall({ call: 'swaps', subject: `keep ${id}`, value: "trade, don't drop" }));
-  return [...swaps, ...(held ? [held] : []), ...none, ...weakest, ...chips];
-}
-
 /** Build your team's calls (#1056): the categories, each target with its move, and each player to let go or of lowest value, as the frame lists them. */
 function buildCalls(plan: BuildPlan): PreviewCall[] {
   const signed = (n: number, digits: number) => `${n >= 0 ? '+' : ''}${n.toFixed(digits)}`;

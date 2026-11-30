@@ -11,7 +11,9 @@ import { useEffect, useState } from 'react';
 import { getLatest } from './data';
 import { BATCH_LIMITS, CALL_LIMITS, callKey } from '../../../worker/src/owner-log-event';
 import { logCalls, ownerStatus } from './owner-log';
+import type { RosterReview } from './roster-upgrades';
 import { readRaw, removeRaw, storageKey, writeRaw } from './storage';
+import type { Objective } from './trade-impact';
 
 /** Where this browser keeps the switch; it is per browser, like the league kept here. */
 export const PREVIEW_KEY = storageKey('owner-preview');
@@ -229,3 +231,38 @@ export function withinAdds<T>(list: readonly T[], left: number | null): T[] {
 
 /** Whether a preview of pickups has an add to offer: one is left this week, or the league sets no limit. */
 export const addsOpen = (left: number | null): boolean => left === null || left > 0;
+
+/** The review with its swaps cut to the adds left, and the players to replace cut to match: the heading counts what is listed. */
+export function cutToAdds(review: RosterReview, left: number | null): RosterReview {
+  const upgrades = withinAdds(review.upgrades, left);
+  return { ...review, upgrades, replace: upgrades.length === review.upgrades.length ? review.replace : upgrades.map((u) => u.drop) };
+}
+/** The swaps frame's calls (#1056): each swap shown, those the adds left hold back, the weakest spot when there is no swap, and each "trade, don't drop" name. */
+export function swapCalls(review: RosterReview, left: number | null, week: boolean): PreviewCall[] {
+  const offered = withinAdds(review.upgrades, left);
+  const held = heldBack('swaps', review.upgrades.length, offered.length, left);
+  const swaps = offered.map((u) => previewCall({ call: 'swaps', subject: `${u.add} for ${u.drop}`, value: `+${u.gain.toFixed(1)} value gained, ${week ? 'this week' : 'rest of season'}` }));
+  const none = swaps.length || held ? [] : [previewCall({ call: 'swaps', subject: 'none', value: review.optimized ? 'roster optimized: no swap worth making' : 'no swap' })];
+  const weakest =
+    review.optimized && review.weakest?.add && !review.chips.includes(review.weakest.drop)
+      ? [previewCall({ call: 'swaps', subject: `hold ${review.weakest.drop}`, value: `weakest spot; the best free agent, ${review.weakest.add}, ${review.weakest.gap.toFixed(1)}` })]
+      : [];
+  const chips = review.chips.map((id) => previewCall({ call: 'swaps', subject: `keep ${id}`, value: "trade, don't drop" }));
+  return [...swaps, ...(held ? [held] : []), ...none, ...weakest, ...chips];
+}
+
+
+/** The verdict's category outcome for both teams, in words, for the log: a bare "you" or "win-win" says nothing. */
+const BOTH_WORDS: Record<Objective, string> = {
+  'win-win': 'both teams gain',
+  you: 'only you gain',
+  them: 'only the partner gains',
+  even: 'neither moves much',
+  neither: 'neither gains',
+};
+
+/** The trade verdict's logged value: the call, then what the categories do for both teams, each said as what it is. */
+export const verdictValue = (call: string, both: Objective | null): string => [call, both && `categories: ${BOTH_WORDS[both]}`].filter(Boolean).join(', ');
+
+/** The verdict's logged naive value: the net value, said as the value to you. */
+export const verdictNaive = (net: number): string => `value ${net >= 0 ? '+' : ''}${net.toFixed(1)} to you`;

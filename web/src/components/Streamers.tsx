@@ -12,7 +12,7 @@ import { useWatchlist } from '../lib/watchlist';
 import { assign, keptCategories, mondayOf, owners, useLeague } from '../lib/fantasy-league';
 import { usePlayerNotes } from '../lib/player-notes';
 import { fantasyPoints } from '../lib/league-value';
-import { topAdds } from '../lib/pickups-top';
+import { topAdds, windowValueText } from '../lib/pickups-top';
 import { daysFromParam, needsFromParam, withNeeds } from '../lib/pickups-url';
 import { readRaw, storageKey, writeRaw } from '../lib/storage';
 import { type ReviewRow, teamReview, teamValues } from '../lib/team-review';
@@ -482,7 +482,7 @@ export default function Streamers() {
             call={reviewState === 'loading' ? null : [
               ...(offered.length || adds.length === 0 ? eachCall(
                 'top-adds',
-                offered.map((a) => ({ subject: `${a.row.player_id}${a.drop ? ` for ${a.drop}` : ''}`, value: `window value ${a.row.window_value?.toFixed(1) ?? '-'} (last-ten production × games)` })),
+                offered.map((a) => ({ subject: `${a.row.player_id}${a.drop ? ` for ${a.drop}` : ''}`, value: windowValueText(a.row.window_value?.toFixed(1) ?? '-') })),
                 'no add found',
               ) : []),
               ...[heldBack('top-adds', adds.length, offered.length, week?.left ?? null)].filter((c) => c !== null),
