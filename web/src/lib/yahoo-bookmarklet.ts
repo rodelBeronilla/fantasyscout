@@ -242,8 +242,10 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
         if (!names.size && misses >= 2) break;
         continue;
       }
+      // a miss before a team that answered was a team of the league, not the end of it
       unread.push(...pending);
       pending = [];
+      misses = 0;
       teams.push({ id: t, name: name || 'Team ' + t, players });
     }
     if (!teams.length) {
@@ -308,6 +310,8 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       }
       return undefined;
     };
+    // The standings list every team of the league: one that was not read is unread, whatever its miss looked like (#1140).
+    for (const id of Object.keys(records).map(Number)) if (!teams.some((x) => x.id === id) && !unread.includes(id)) unread.push(id);
     const matchup = totalsOf(await read('matchup' + (mine !== null ? '?mid1=' + mine : '')));
     const settings: { playoffs?: string; scoring?: string; rows?: [string, string][] } = {};
     const settingsPage = await read('settings');
@@ -443,6 +447,10 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       ...(weeksStop ? { weeksStop } : {}),
       rejected: notTaken,
     };
+    if (unread.length) {
+      const list = unread.map((id) => 'team ' + id).join(', ');
+      alert('The page of ' + list + ' did not answer, so this league is incomplete: ' + teams.length + ' teams were read. Run the bookmark again to read ' + (unread.length === 1 ? 'it' : 'them') + '.');
+    }
     const go = () => {
       location.href = target.replace(/#.*$/, '') + '#yahoo=' + encodeURIComponent(JSON.stringify(payload));
     };
