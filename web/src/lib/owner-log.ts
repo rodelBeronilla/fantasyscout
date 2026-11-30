@@ -80,21 +80,30 @@ export function ownerLogOn(): Promise<boolean> {
 // one write at a time, so two events from one page never race for the day's file
 let queue: Promise<unknown> = Promise.resolve();
 
+/** A failed write (no network, 429, 5xx) is sent again this many times, with the same key, so the Worker stores it once. */
+const RETRIES = 3;
+
 function write(event: OwnerLogEvent): Promise<boolean> {
   const next = queue.then(async () => {
     if (!(await ownerLogOn())) return false;
-    try {
-      const r = await fetch(LOG, {
-        method: 'POST',
-        credentials: 'same-origin',
-        keepalive: true,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(event),
-      });
-      return r.ok;
-    } catch {
-      return false;
+    const key = crypto.randomUUID();
+    for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+      if (attempt > 0) await new Promise((done) => setTimeout(done, 300 * 2 ** attempt));
+      try {
+        const r = await fetch(LOG, {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: { 'content-type': 'application/json', 'idempotency-key': key },
+          body: JSON.stringify(event),
+        });
+        if (r.ok) return true;
+        if (r.status < 500 && r.status !== 429) return false;
+      } catch {
+        // no network: tried again below
+      }
     }
+    return false;
   });
   queue = next;
   return next;
