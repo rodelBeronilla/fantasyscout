@@ -83,27 +83,34 @@ let queue: Promise<unknown> = Promise.resolve();
 /** A failed write (no network, 429, 5xx) is sent again this many times, with the same key, so the Worker stores it once. */
 const RETRIES = 3;
 
+/**
+ * Posts one body to the log, sent again (same headers, so the same key) after no network, a 429 or
+ * a 5xx, with a growing pause. The response that ended it (ok or refused for good), or null.
+ */
+async function post(body: unknown, headers: Record<string, string>): Promise<Response | null> {
+  for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+    if (attempt > 0) await new Promise((done) => setTimeout(done, 300 * 2 ** attempt));
+    try {
+      const r = await fetch(LOG, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      });
+      if (r.ok || (r.status < 500 && r.status !== 429)) return r;
+    } catch {
+      // no network: tried again
+    }
+  }
+  return null;
+}
+
 function write(event: OwnerLogEvent): Promise<boolean> {
   const next = queue.then(async () => {
     if (!(await ownerLogOn())) return false;
-    const key = crypto.randomUUID();
-    for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
-      if (attempt > 0) await new Promise((done) => setTimeout(done, 300 * 2 ** attempt));
-      try {
-        const r = await fetch(LOG, {
-          method: 'POST',
-          credentials: 'same-origin',
-          keepalive: true,
-          headers: { 'content-type': 'application/json', 'idempotency-key': key },
-          body: JSON.stringify(event),
-        });
-        if (r.ok) return true;
-        if (r.status < 500 && r.status !== 429) return false;
-      } catch {
-        // no network: tried again below
-      }
-    }
-    return false;
+    const r = await post(event, { 'idempotency-key': crypto.randomUUID() });
+    return !!r?.ok;
   });
   queue = next;
   return next;
@@ -158,15 +165,10 @@ export type PreviewEntry = CallShown & { league: string };
  */
 export async function logCalls(calls: readonly PreviewEntry[]): Promise<CallResult[] | null> {
   if (!(await ownerLogOn())) return null;
+  // each call is stored once by its callKey, so sending the batch again cannot duplicate one
+  const r = await post({ kind: 'calls', calls }, {});
+  if (!r?.ok) return null;
   try {
-    const r = await fetch(LOG, {
-      method: 'POST',
-      credentials: 'same-origin',
-      keepalive: true,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind: 'calls', calls }),
-    });
-    if (!r.ok) return null;
     const { results } = (await r.json()) as { results?: unknown };
     return Array.isArray(results) && results.length === calls.length ? (results as CallResult[]) : null;
   } catch {

@@ -81,6 +81,26 @@ describe("the owner's log", () => {
     vi.useRealTimers();
   });
 
+  it('sends a failed batch of calls again, and shows its results once it is stored', async () => {
+    vi.useFakeTimers();
+    const { logCalls, calls } = await load({ remembered: true, owner: true });
+    const fetchMock = vi.mocked(fetch);
+    const base = fetchMock.getMockImplementation()!;
+    const answers = [new Response('{}', { status: 503 }), new Response('{}', { status: 429 })];
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/owner/log') {
+        calls.push({ url: String(input), init });
+        return answers.shift() ?? Response.json({ results: ['stored'] });
+      }
+      return base(input, init);
+    });
+    const done = logCalls([{ ...CALL, league: 'L' }]);
+    await vi.runAllTimersAsync();
+    expect(await done).toEqual(['stored']);
+    expect(calls.filter((c) => c.url === '/api/owner/log')).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
   it('logs only the fields of a call, nothing extra a caller passes', async () => {
     const { logCall, calls } = await load({ remembered: true, owner: true });
     await logCall({ ...CALL, naive: null, extra: 'x' } as CallShown);
