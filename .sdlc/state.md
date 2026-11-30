@@ -12,6 +12,10 @@ A fantasy basketball tool for head-to-head and rotisserie category leagues, NBA 
 
 Recorded here so they are not re-asked. The date is when the owner took them.
 
+- **The factory runs this repository (owner, 2026-11-30).** It builds from an issue, runs the checks, has a fresh review agent approve or block, and merges.
+  - **What stays from the rule of 2026-11-21 below:** a change no manager can see merges on green checks and an approve; a block is fixed, never overruled.
+  - **What changes:** a change a manager sees, or a verdict, waits for the owner's Approve review on the pull request. The factory's review agent has no preview and no access to `private/`, so conditions 3 to 5 below cannot be met without him. The paths are `risk_paths` in `.sdlc/factory.yml`. This is the cautious reading, taken while he was away; he may loosen it.
+  - **Branch protection on `main` was changed the same day** so the rule works without an admin override: the five CI checks stay required and the branch must still be up to date; `factory/checks` and `factory/review` are added; the code-owner approval that was never given is no longer required. Before: 1 approval, code owners required.
 - **Merge rule (2026-11-21, replaces the rule of 2026-11-16).** The owner no longer approves pull requests. The agent reviews and merges on its own evidence.
   - **Docs, fixes and anything a manager cannot see** (internal code, or a feature behind a switch) merge once every check is green.
   - **A change that alters what a manager sees, or a verdict in `methodology/features.yml`,** merges when all of these hold:
@@ -63,6 +67,8 @@ The redesign epic (#936) and the methodology epic (#751) still hold the longer l
 
 ## In flight
 
+**Restarted through the factory on 2026-11-30 (owner).** It works the open issues in priority order, one pull request in motion at a time. It skips an issue labelled `status:blocked` or `factory:manual`, and an issue that already has an open pull request, so the eleven pull requests listed on #1153 stay as they are until he decides on them.
+
 **Stopped on 2026-11-24.** The long-running agent sessions were stopped at 07:27Z; their last turn had failed on a usage limit at 2026-11-23 04:06Z, so the backlog push below stopped part-way and no worker or review agent is running. Work now goes one issue per fresh session. The eleven open pull requests, what each waits on, and `preprod` (at `76413dd4`: #1125, #1134 and #1135 together, unchecked) are listed on #1153. Uncommitted work from older worktrees was saved as patches on the home machine and each has an issue: #1144 (#868), #1145 (#887), #1146 (#925), #1147 (the two unpushed commits for #938 and #939), #1148 (review scripts). Clean-up of the rest of the old worktrees and copies: #1151. (source: the factory's freeze and stop records, 2026-11-24)
 
 **The backlog push (owner, 2026-11-22): every open issue and pull request is finished, closed with its reason, or says what it waits on.** Each was triaged from its issue, the code and the registry on 2026-11-22. Workers are sub-agents on a lane each, two lanes at a time (pillars), one item per branch, each item's bar on its issue first. Agent work on the PC shares at most eight worker processes at idle priority (owner, 2026-11-16), so each agent builds and tests with two workers at most. A change a manager sees is reviewed by a fresh review agent before it merges; the preview holds one such change at a time. Backtest runs go one at a time.
@@ -106,7 +112,7 @@ The redesign epic (#936) and the methodology epic (#751) still hold the longer l
 - Recreating the runner container, when convenient: the cloudflared and runner image pins merged on 2026-11-22/23 take effect only then.
 - A source for contract lengths and signing dates, for #772.
 - **Added 2026-11-24:**
-  - **Who merges what.** The merge rule of 2026-11-21 lets agents merge, and `tools/dev/merge-pr.sh` merges with `gh pr merge --admin`, while branch protection on `main` asks for one code-owner approval that is never given (`enforce_admins` off). Either make protection real, or drop the required review and keep the review agent's verdict as a required check (#432). Also: do changes to `AGENTS.md`, `.sdlc/`, the workflows and `infra/` stay agent-mergeable on green, or become the owner's (the risk paths in `.sdlc/factory.yml`)?
+  - **Who merges what (decided 2026-11-30, see the first decision in force).** The merge rule of 2026-11-21 lets agents merge, and `tools/dev/merge-pr.sh` merges with `gh pr merge --admin`, while branch protection on `main` asks for one code-owner approval that is never given (`enforce_admins` off). Either make protection real, or drop the required review and keep the review agent's verdict as a required check (#432). Also: do changes to `AGENTS.md`, `.sdlc/`, the workflows and `infra/` stay agent-mergeable on green, or become the owner's (the risk paths in `.sdlc/factory.yml`)?
   - **A second copy of the raw landing data** and where it lives (#1149).
   - **"No alerts"** (2026-11-17) against the morning push of `data-incident` issues to his phone and the watchdog's incidents: are those the alerts he wants, and should a failed host dispatch also reach him (#1152)?
   - **The morning incident check**: what the cloud task runs on, and whether it is still wanted; its run of 2026-11-23 failed on the usage limit.

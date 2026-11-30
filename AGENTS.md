@@ -65,7 +65,14 @@ Practical notes (2026-11-21): the browser tool's output filter blocks query stri
 
 ## Merging
 
-The rule of 2026-11-21 is in `.sdlc/state.md`. In short: you review and merge on your own evidence. A change a manager sees, or a verdict, needs its bar on the issue before the work, every check green, a fresh review sub-agent (not its author; given only the bar, the diff and the preview; on the most capable model) that tries to break it and writes approve or block on the pull request, and a confirmed undo. A block is fixed, never overruled; a second block on the same point needs its root cause written and a different approach, reviewed by a new review agent; a third parks the pull request for Monday's digest, with a recommendation. Check the live page after merging and revert first if it fails. Stop and ask the owner before any secret, credential or paid service, anything sent or posted outside this site and repository, deleting his data or log, or any change outside this repository or to the rule. His real Yahoo pages stay in `private/` and are never committed; fixtures are written by hand. Never put his real league data into a sub-agent's brief or a test: point to the file in `private/` by its path. Every Monday, write his digest in `.sdlc/digests/`.
+Since 2026-11-30 the factory runs this repository (the decision is in `.sdlc/state.md`). It builds an issue on a branch, runs the checks, has a fresh review agent (not the author; given only the bar and the diff; on the most capable model) try to break the change and write approve or block on the pull request, and merges. A session working by hand opens a pull request and does not merge it.
+
+- A change no manager can see (docs, tests, tooling, internal code outside the paths below) merges once every required check is green and the review agent approves.
+- A change a manager sees, or a verdict, waits for the owner's Approve review on the pull request's latest commit; the factory then merges it. These are the `risk_paths` in `.sdlc/factory.yml`: `web/`, `worker/`, `methodology/`, `export/`, `dbt/` and the settings paths. The rule of 2026-11-21 asked for a review agent to test such a change on the preview with the owner's real league file. The factory's review agent has no preview and no access to `private/`, so his approval stands in for that test.
+- A block is fixed, never overruled. After two fix rounds the pull request is parked for the owner with the reason.
+- Production deploys from `main` through the deploy workflow, as before. Nothing resets `preprod` after a factory merge yet.
+
+Stop and ask the owner before any secret, credential or paid service, anything sent or posted outside this site and repository, deleting his data or log, or any change outside this repository or to the rule. His real Yahoo pages stay in `private/` and are never committed; fixtures are written by hand. Never put his real league data into a sub-agent's brief or a test: point to the file in `private/` by its path. Every Monday, write his digest in `.sdlc/digests/`.
 
 Then the plans: the issues they name, `docs/runbook.md` for anything failing, and `docs/adr/` for why things are as they are.
 

@@ -22,11 +22,17 @@ checks:
     - "Web (check, lint, build, Playwright)"
     - "Worker (typecheck, tests, dry-run deploy)"
     - "dbt build on DuckDB"
-  local:                          # at most 2 workers each on the home machine (docs/runbooks/local-work.md)
-    - "uv run fs-dev check"
-    - "cd web && npm run check && npm run lint && npm run test:unit"
-    - "cd web && PUBLIC_BUILD_ID=local npm run build && npm test -- --workers=2"
-    - "cd worker && npm run typecheck && npm run check"
+  local:                          # what a factory run must pass in its own container; the build, Playwright and
+                                  # the dry-run deploy stay with CI, which has the browsers
+    - "uv sync --group dbt --group notebooks -q && uv run fs-dev check"
+    - "cd web && npm ci --no-fund --no-audit && npm run check && npm run lint && npm run test:unit"
+    - "cd worker && npm ci --no-fund --no-audit && npm run typecheck"
+    # AGENTS.md "Words": nothing a change adds may match the list (it reads the lines the run added)
+    - |-
+      ! git diff --cached -U0 "$(cat /work/base-sha)" | grep '^+[^+]' | LC_ALL=C.UTF-8 grep -inE "p[l]ex|post[i]ng|hir[i]ng|review[e]r|portfol[i]o|r[ée]sum[ée]|interv[i]ew|competen[c]"
+wording:
+  # the same list, applied to everything the factory writes on pull requests and issues here
+  forbidden: "p[l]ex|post[i]ng|hir[i]ng|review[e]r|portfol[i]o|r[ée]sum[ée]|interv[i]ew|competen[c]"
 backup:
   what:
     - "Databricks volume /Volumes/fantasyscout/raw/landing (raw landing; observed-only feeds cannot be fetched again)"
@@ -40,9 +46,14 @@ scheduled:                        # live on the home machine, not in this repo's
   - '\FantasyScout late reports 1   18:45 ET  ingest.yml source reports  fallback cron 47 23 * * * UTC'
   - '\FantasyScout late reports 2   21:15 ET  ingest.yml source reports  fallback cron 17 2 * * * UTC'
 runners: [fantasyscout-runner, fantasyscout-runner-2, fantasyscout-egress-proxy, fantasyscout-ai]   # containers on the home machine (infra/runner)
-risk_paths:                       # Guarded: the owner merges. TBD: the repo's merge rule of 2026-11-21 lets agents merge
-  - .sdlc/**                      # anything a manager cannot see on green checks, workflows included; which wins is a
-  - AGENTS.md                     # question for the owner (.sdlc/state.md "Waiting on the owner").
+risk_paths:                       # Guarded: waits for the owner's Approve review (owner, 2026-11-30; .sdlc/state.md)
+  - web/**                        # what a manager sees
+  - worker/**                     # serving and the API
+  - methodology/**                # verdicts and their parameters
+  - export/**                     # the published numbers
+  - dbt/**                        # the models behind them
+  - .sdlc/**
+  - AGENTS.md
   - .github/workflows/**
   - .github/actions/**
   - .github/CODEOWNERS
