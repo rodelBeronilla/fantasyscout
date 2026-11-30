@@ -939,6 +939,8 @@ models:
         description: "ESPN team id (0 for a free agent)"
       - name: position_id
         description: "ESPN's default position id"
+      - name: eligible_slots
+        description: "ESPN's eligibleSlots: the lineup slot ids the player can fill, as a JSON array"
       - name: percent_owned
         description: "Share of ESPN leagues rostering the player"
       - name: percent_started
@@ -975,6 +977,8 @@ models:
         description: "ESPN team id (0 for a free agent)"
       - name: position_id
         description: "ESPN's default position id"
+      - name: eligible_slots
+        description: "ESPN's eligibleSlots: the lineup slot ids the player can fill, as a JSON array"
       - name: percent_owned
         description: "Share of ESPN leagues rostering the player"
       - name: percent_started

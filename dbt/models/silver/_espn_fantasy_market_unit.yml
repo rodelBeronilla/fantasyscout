@@ -1,0 +1,23 @@
+unit_tests:
+  - name: espn_fantasy_market_names_the_lineup_slots_an_nba_player_can_fill
+    description: >
+      ESPN's eligibleSlots ids become Yahoo's slot labels in a fixed order: a center is eligible at
+      C and UTIL only, a guard-forward at PG, G, SF, F and UTIL. The combined slots (7 to 10) and
+      the bench and IR slots (12, 13) add no label. A player with no list has no slots, and the
+      WNBA's ids are not the NBA's, so a WNBA player has none.
+    model: espn_fantasy_market
+    given:
+      - input: ref('espn_fantasy_players')
+        rows:
+          - {league: nba, season: '2026-27', _ingest_date: '2026-11-01', _source_file: a, espn_player_id: e1, eligible_slots: '[4,9,10,11,12,13]'}
+          - {league: nba, season: '2026-27', _ingest_date: '2026-11-01', _source_file: a, espn_player_id: e2, eligible_slots: '[0,2,5,6,7,8,11,12]'}
+          - {league: nba, season: '2026-27', _ingest_date: '2026-11-01', _source_file: a, espn_player_id: e3, eligible_slots: null}
+          - {league: nba, season: '2026-27', _ingest_date: '2026-11-01', _source_file: a, espn_player_id: e4, eligible_slots: '[12,13]'}
+          - {league: wnba, season: '2026', _ingest_date: '2026-11-01', _source_file: a, espn_player_id: w1, eligible_slots: '[0,1,2]'}
+    expect:
+      rows:
+        - {league: nba, espn_player_id: e1, espn_slots: 'C,UTIL'}
+        - {league: nba, espn_player_id: e2, espn_slots: 'PG,G,SF,F,UTIL'}
+        - {league: nba, espn_player_id: e3, espn_slots: null}
+        - {league: nba, espn_player_id: e4, espn_slots: null}
+        - {league: wnba, espn_player_id: w1, espn_slots: null}

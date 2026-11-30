@@ -351,6 +351,7 @@ assembled as (
         mk.market_rank,
         mk.ownership_bucket,
         mk.ownership_trend,
+        mk.espn_slots,
         ts.stakes as team_stakes,
         coalesce(ts.rest_risk, false) as rest_risk,
         case
@@ -501,6 +502,7 @@ select
     game_value_sd,
     ownership_bucket,
     ownership_trend,
+    espn_slots,
     team_stakes,
     rest_risk,
     availability_multiplier,
