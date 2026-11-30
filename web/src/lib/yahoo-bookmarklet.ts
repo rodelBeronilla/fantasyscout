@@ -203,24 +203,34 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
     }
     return undefined;
   };
-  let slotsDate: string | undefined = inPage.size ? lineupDay(location.href, doc) : undefined;
+  // Today's date in Eastern time, which Yahoo's lineup days follow. The lineup of today is what Yahoo
+  // counts games remaining from, so a page showing another day is read again for today.
+  const todayET = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const pageDay = inPage.size ? lineupDay(location.href, doc) : undefined;
+  const pageIsToday = pageDay === todayET;
+  // the days the teams' lineups were read for; one day only when they all agree
+  const days = new Set<string>();
+  let dayUnknown = false;
   (async () => {
     const teams: YahooTeam[] = [];
     // what each team page read for its roster says the team is called, settled below (#1047)
     const fromPages = new Map<number, { title: string; said: string[] }>();
     let misses = 0;
     for (const t of ids) {
-      let players: Row[] = inPage.get(t) || [];
+      let players: Row[] = pageIsToday ? inPage.get(t) || [] : [];
       const name = names.get(t) || '';
+      if (players.length) days.add(todayET);
       if (!players.length) {
         try {
-          const res = await fetch(base + t, { credentials: 'include' });
+          const url = base + t + '?date=' + todayET;
+          const res = await fetch(url, { credentials: 'include' });
           const text = await res.text();
-          if (capture) pages.push({ url: base + t, status: res.status, html: text });
+          if (capture) pages.push({ url, status: res.status, html: text });
           if (res.ok) {
             const page = new DOMParser().parseFromString(text, 'text/html');
             players = rosterOf(page);
-            if (!inPage.size && !slotsDate) slotsDate = lineupDay(base + t, page);
+            const shown = lineupDay(url, page);
+            if (shown) days.add(shown);
             // the team's element without its menu icon, and the roster's caption (#1047)
             if (!name) {
               const said = Array.from(page.querySelectorAll('.team-name')).map((el) => {
@@ -238,6 +248,12 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           }
         } catch {
           players = [];
+        }
+        // today's page did not answer: the page the bookmark was run on, whatever day it shows
+        if (!players.length && inPage.get(t)) {
+          players = inPage.get(t) || [];
+          if (pageDay) days.add(pageDay);
+          else dayUnknown = true;
         }
       }
       if (!players.length) {
@@ -439,7 +455,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       ...(matchup ? { matchup } : {}),
       settings,
       ...(addsCount ? { addsCount } : {}),
-      ...(slotsDate ? { slotsDate } : {}),
+      ...(days.size === 1 && !dayUnknown ? { slotsDate: Array.from(days)[0] } : {}),
       ...(weeks.length ? { weekLabels, weeks: weekPages } : {}),
       ...(weeksStop ? { weeksStop } : {}),
       rejected: notTaken,

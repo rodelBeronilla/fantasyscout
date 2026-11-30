@@ -49,11 +49,15 @@ function basisNote(basis: MatchupBasis | null, host: 'espn' | 'yahoo' | undefine
   return 'ESPN has no score for this matchup yet, so the week projects from the games left.';
 }
 
-/** Which day's lineup "as set" is: the day the host's page showed, else said plainly that it is not known. */
-function lineupDay(day: string | undefined): string {
-  if (!day) return "the lineup's day is not known";
-  const d = new Date(`${day}T12:00:00Z`);
-  return `the lineup of ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+/** Which day's lineup "as set" is: the day the host's page showed, else the moment the host was read. */
+function lineupDay(day: string | undefined, syncedAt?: number): string {
+  if (day) {
+    const d = new Date(`${day}T12:00:00Z`);
+    return `the lineup of ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+  }
+  const t = syncedAt === undefined ? null : new Date(syncedAt);
+  if (!t || Number.isNaN(t.getTime())) return 'the lineup as of the last sync';
+  return `the lineup as of ${t.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET`;
 }
 
 /**
@@ -63,14 +67,14 @@ function lineupDay(day: string | undefined): string {
  * manager had them set when the host was read, kept for the rest of the week, which is what Yahoo
  * counts as games remaining.
  */
-function GamesLeft({ mine, theirs, them, asSet, host, day }: { mine: number; theirs: number; them: string; asSet: { mine: number; theirs: number } | null; host: 'espn' | 'yahoo' | undefined; day?: string }) {
+function GamesLeft({ mine, theirs, them, asSet, host, day, syncedAt }: { mine: number; theirs: number; them: string; asSet: { mine: number; theirs: number } | null; host: 'espn' | 'yahoo' | undefined; day?: string; syncedAt?: number }) {
   return (
     <p className="mt-1 text-sm" data-testid="matchup-games">
       Games left this week{asSet ? ', best lineup' : ''}: you {gamesLeft(mine)}, {them} {gamesLeft(theirs)}.
       {asSet && (
         <>
           {' '}
-          As set on {host === 'espn' ? 'ESPN' : 'Yahoo'} ({lineupDay(day)}): you {gamesLeft(asSet.mine)}, {them} {gamesLeft(asSet.theirs)}.
+          As set on {host === 'espn' ? 'ESPN' : 'Yahoo'} ({lineupDay(day, syncedAt)}): you {gamesLeft(asSet.mine)}, {them} {gamesLeft(asSet.theirs)}.
         </>
       )}
       <span className="block text-xs text-muted" data-testid="matchup-games-note">
@@ -236,7 +240,7 @@ export function Matchup({
             )}
             <strong>{fmt(match.mine.fpts, 0)} fantasy points</strong> to {them}&apos;s {fmt(match.theirs.fpts, 0)} this week.
           </p>
-          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} />
+          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} syncedAt={setup.source?.syncedAt} />
           {basis?.live && basis.read && (
             <p className="mt-1 text-xs text-muted" data-testid="matchup-read">
               {readLine(basis.read, setup.source?.host)}
@@ -278,7 +282,7 @@ export function Matchup({
             )}
             .
           </p>
-          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} />
+          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} syncedAt={setup.source?.syncedAt} />
           {basis?.live && basis.read && (
             <p className="mt-1 text-xs text-muted" data-testid="matchup-read">
               {readLine(basis.read, setup.source?.host)}
