@@ -473,7 +473,7 @@ export function Upgrades({
               Add {player(u.add)} for {player(u.drop)}
             </span>
             <span>
-              <Signed value={u.gain} digits={1} /> <span className="text-muted">{UNIT_LABEL[unit]}</span>
+              <Signed value={u.gain} digits={1} /> <span className="text-muted">value, {UNIT_LABEL[unit]}</span>
             </span>
             {u.ups.length > 0 && (
               <span className="text-xs text-good" data-testid="upgrade-ups">

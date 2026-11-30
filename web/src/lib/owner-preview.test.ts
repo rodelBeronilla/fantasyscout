@@ -126,7 +126,7 @@ describe('the owner preview', () => {
     expect(await asked.done).toEqual([true, true]);
   });
 
-  it('says false for a call refused, or not answered, and does not send it again on this view', async () => {
+  it('says false for a call refused, or not answered, and sends it again when asked again', async () => {
     vi.useFakeTimers();
     for (const answer of ['refuse', 'fail', 'no-worker'] as const) {
       const { logBeforeShowing, ownerPreviewOn, calls, SETTLE_MS } = await load({ switchOn: true, owner: true, answer });
@@ -134,9 +134,11 @@ describe('the owner preview', () => {
       const asked = logBeforeShowing([CALL], LEAGUE, '2026-11-20');
       await vi.advanceTimersByTimeAsync(SETTLE_MS);
       expect(await asked.done, answer).toEqual([false]);
-      expect(await logBeforeShowing([CALL], LEAGUE, '2026-11-20').done, answer).toEqual([false]);
+      // not remembered as logged: asked again, it is sent again (and refused again, two failures in a row)
+      const again = logBeforeShowing([CALL], LEAGUE, '2026-11-20');
       await vi.advanceTimersByTimeAsync(SETTLE_MS);
-      expect(batches(calls).length, answer).toBeLessThanOrEqual(1);
+      expect(await again.done, answer).toEqual([false]);
+      expect(batches(calls).length, answer).toBeLessThanOrEqual(2);
     }
   });
 
@@ -208,7 +210,7 @@ describe("the preview's pickups", () => {
 });
 
 describe('whether the adds a week and the waiver wait are known (#1056)', () => {
-  it('a value that is set is known; an empty one is "not known" only on a Yahoo copy whose settings were never read', () => {
+  it('a value that is set is known; an empty one is "no limit" only on a Yahoo copy whose settings were read', () => {
     const old = { host: 'yahoo' };
     const read = { host: 'yahoo', rules: { tradeReview: 'League Votes' } };
     // an old Yahoo copy, nothing typed
@@ -219,8 +221,10 @@ describe('whether the adds a week and the waiver wait are known (#1056)', () => 
     expect(limitsKnown({ addsPerWeek: 4, waiverDays: null, source: old })).toEqual({ adds: true, waiver: false });
     // imported with the settings page read: empty means no limit, and is known
     expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: read })).toEqual({ adds: true, waiver: true });
-    // a league set up by hand or from another host says its own
-    expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: { host: 'espn' } })).toEqual({ adds: true, waiver: true });
-    expect(limitsKnown({})).toEqual({ adds: true, waiver: true });
+    // an ESPN import, a league made by hand and no league saved: the empty box is "not set", not "no limit"
+    expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: { host: 'espn' } })).toEqual({ adds: false, waiver: false });
+    expect(limitsKnown({})).toEqual({ adds: false, waiver: false });
+    // typed there, it is known
+    expect(limitsKnown({ addsPerWeek: 3, waiverDays: 1 })).toEqual({ adds: true, waiver: true });
   });
 });

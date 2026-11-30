@@ -162,7 +162,8 @@ async function send(): Promise<void> {
     chunk.forEach(([key], k) => sending.set(key, written.then((results) => results?.[k] === 'stored' || results?.[k] === 'kept')));
     for (const [key, w] of chunk) {
       const ok = await sending.get(key)!;
-      answered.set(key, ok);
+      // only a held call is remembered: one the log did not take is asked for again
+      if (ok) answered.set(key, true);
       sending.delete(key);
       w.waiters.forEach((done) => done(ok));
     }
@@ -173,7 +174,7 @@ async function send(): Promise<void> {
  * Logs a frame's calls before it shows them (#1056): they wait SETTLE_MS with the page's other
  * calls, go to the log in one request, and `done` says, call by call, whether the log holds each
  * (stored now, or already from this day's earlier view or another tab). A call refused or not
- * answered is not tried again on this page view; the next one tries again. `cancel` withdraws calls
+ * answered is not remembered as logged: asking for it again sends it again. `cancel` withdraws calls
  * not yet sent, when the frame comes to show something else.
  */
 export function logBeforeShowing(calls: readonly PreviewCall[], league: string, date: string = EASTERN.format(new Date())): { done: Promise<boolean[]>; cancel: () => void } {
@@ -204,16 +205,17 @@ export function logBeforeShowing(calls: readonly PreviewCall[], league: string, 
 
 /**
  * Whether the league's adds a week and its waiver wait are known (#1056). A value that is set, typed
- * on the League page or read by an import, is known. An empty one means "no limit" only where the
- * import read Yahoo's settings page (or the league is not a Yahoo copy); on a Yahoo copy imported
- * before the bookmark read that page, an empty value means "not known".
+ * on the League page or read by an import, is known. An empty one means "no limit" only on a Yahoo
+ * copy whose import read Yahoo's settings page. Anywhere else (no league saved, an ESPN import, a
+ * league made by hand, a Yahoo copy imported before the bookmark read that page) an empty box is
+ * "not set": the League page shows the same box for both, so the frames do not say "no limit".
  */
 export function limitsKnown(setup: {
   addsPerWeek?: number | null;
   waiverDays?: number | null;
   source?: { host?: string; rules?: object };
 }): { adds: boolean; waiver: boolean } {
-  const read = setup.source?.host !== 'yahoo' || !!setup.source.rules;
+  const read = setup.source?.host === 'yahoo' && !!setup.source.rules;
   return { adds: read || (setup.addsPerWeek ?? null) !== null, waiver: read || (setup.waiverDays ?? null) !== null };
 }
 

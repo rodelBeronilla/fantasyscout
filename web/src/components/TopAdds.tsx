@@ -111,7 +111,7 @@ export function TopAdds({
   return (
     <section id="top-adds" className="min-w-0 rounded-lg border border-line bg-card p-4" aria-labelledby="top-adds-h" data-testid="top-adds">
       <h2 id="top-adds-h" className="label-caps">
-        Top 3 adds for your league {windowText}
+        {adds.length === 1 ? 'Top add' : `Top ${adds.length || 3} adds`} for your league {windowText}
         <Unvalidated issue={762} what="The window value" />
       </h2>
       <p className="mt-1 text-xs text-muted" data-testid="top-adds-context">
@@ -134,7 +134,7 @@ export function TopAdds({
                 {player(a.row.player_id, a.row.full_name ?? a.row.player_id)}
                 <span className="text-xs text-muted">{[a.row.position, a.row.team_abbreviation].filter(Boolean).join(' · ')}</span>
                 <span className="text-xs text-muted" title="The window value: last-ten production per game times games in the window, plus each game's matchup">
-                  window value {fmt(a.row.window_value, 1)}
+                  window value {fmt(a.row.window_value, 1)} (last-ten production × games)
                 </span>
               </div>
               <p className="mt-0.5 text-sm" data-testid="top-add-why">

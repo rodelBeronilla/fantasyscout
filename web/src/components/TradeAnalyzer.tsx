@@ -44,6 +44,14 @@ type PlayerRow = TradePlayer;
 
 /** A player's worth under the league's settings (league-model.ts). */
 type Value = Worth;
+/** The verdict's category outcome for both teams, in words, for the log: a bare "you" or "win-win" says nothing. */
+const BOTH_WORDS: Record<NonNullable<ReturnType<typeof objective>>, string> = {
+  'win-win': 'both teams gain',
+  you: 'only you gain',
+  them: 'only the partner gains',
+  even: 'neither moves much',
+  neither: 'neither gains',
+};
 
 type Side = 'give' | 'get';
 
@@ -630,11 +638,11 @@ export default function TradeAnalyzer() {
                     : (fair.categories ?? 0) * 10 + fair.value.share >= 0
                       ? 'favours you'
                       : 'favours partner',
-              verdictBoth,
+              verdictBoth && `categories: ${BOTH_WORDS[verdictBoth]}`,
             ]
               .filter(Boolean)
               .join(', '),
-            naive: `value ${net >= 0 ? '+' : ''}${net.toFixed(1)}`,
+            naive: `value ${net >= 0 ? '+' : ''}${net.toFixed(1)} to you`,
           })}
         >
           <TradeScorecard
@@ -808,8 +816,9 @@ export default function TradeAnalyzer() {
           call={eachCall('sell-high', swings.sellHigh.map((x) => ({ subject: x.id, value: `${x.form >= 0 ? '+' : ''}${x.form.toFixed(1)} a game` })))}
         >
           <BuySellCard
-            swings={{ ...swings, buyLow: showsBuyLow(league) ? swings.buyLow : [] }}
+            swings={swings}
             sellHigh
+            buyLow={false}
             league={league}
             nameOf={nameOf}
             teamName={(team) => setup.names[team] ?? null}

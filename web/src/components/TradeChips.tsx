@@ -33,7 +33,7 @@ export function TradeChips({
         Punting {punted.map((c) => CATEGORY_LABELS[c] ?? c).join(', ')}, you rank players differently from the rest of your league. For you: the
         player&apos;s rank on value over the categories you keep. On value: the rank over every category, roughly where other managers see the player.
       </p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         <div>
           <h3 className="mb-1 text-sm font-semibold">Chips: worth more to others</h3>
           {chips.length ? (

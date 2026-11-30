@@ -482,7 +482,7 @@ export default function Streamers() {
             call={reviewState === 'loading' ? null : [
               ...(offered.length || adds.length === 0 ? eachCall(
                 'top-adds',
-                offered.map((a) => ({ subject: `${a.row.player_id}${a.drop ? ` for ${a.drop}` : ''}`, value: `window value ${a.row.window_value?.toFixed(1) ?? '-'}` })),
+                offered.map((a) => ({ subject: `${a.row.player_id}${a.drop ? ` for ${a.drop}` : ''}`, value: `window value ${a.row.window_value?.toFixed(1) ?? '-'} (last-ten production × games)` })),
                 'no add found',
               ) : []),
               ...[heldBack('top-adds', adds.length, offered.length, week?.left ?? null)].filter((c) => c !== null),

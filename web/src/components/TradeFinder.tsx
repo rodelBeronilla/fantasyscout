@@ -29,7 +29,7 @@ export function TradeFinder({
     <Card title="Trades across your league" id="finder" badge={<Unvalidated issue={888} what="The trade finder" />}>
       <WinWin on={winWin} onChange={onWinWin} />
       {!found ? (
-        <div className="grid gap-2 text-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm">
           <p className="text-muted">
             One-for-one, two-for-one and one-for-two trades with every team, kept when they raise the categories you expect to win and give the other
             team a reason to say yes: their categories rise too, or they gain value.
@@ -39,9 +39,9 @@ export function TradeFinder({
           </button>
         </div>
       ) : found.length ? (
-        <ul className="grid gap-2 text-sm" data-testid="found-trades">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm" data-testid="found-trades">
           {found.map((t) => (
-            <li key={`${t.partner}:${t.give.join()}>${t.get.join()}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-line p-2">
+            <li key={`${t.partner}:${t.give.join()}>${t.get.join()}`} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded border border-line p-2">
               <span className="min-w-0">
                 <strong>{names[t.partner]}</strong>
                 <span className="text-muted">: you give </span>
@@ -58,7 +58,7 @@ export function TradeFinder({
                 <Signed value={t.effect.partnerGain} digits={2} />
               </span>
               <span>
-                <span className="text-xs text-muted">Value </span>
+                <span className="text-xs text-muted">Value you gain </span>
                 <Signed value={t.net} digits={1} />
               </span>
               <button type="button" className={button} onClick={() => onUse(t)}>

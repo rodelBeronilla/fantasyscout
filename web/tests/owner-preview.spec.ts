@@ -441,7 +441,7 @@ test('a frame shows nothing until the log holds its calls: it says they are bein
 });
 
 for (const answer of [400, 500, 503, 'abort'] as const) {
-  test(`a batch the log answers ${answer} is not shown, says so, and is sent again on the next view (#1056)`, async ({ page }) => {
+  test(`a batch the log answers ${answer} is not shown, says so, and is sent again in the same view, and shown once the log holds it (#1056)`, async ({ page }) => {
     await seedLeague(page);
     await page.goto('/sources/');
     const log = new Log();
@@ -449,21 +449,17 @@ for (const answer of [400, 500, 503, 'abort'] as const) {
     await as(page, { switchOn: true, flag: true, owner: true }, log);
     await page.goto('/team/?league=nba');
     const lineup = page.getByTestId('owner-preview').and(page.locator('[data-call="lineup"]'));
-    await expect(lineup.getByTestId('preview-not-logged')).toHaveText('This call could not be logged, so it is not shown: it is tried again the next time this page opens.');
+    await expect(lineup.getByTestId('preview-not-logged')).toHaveText('This call could not be logged, so it is not shown: it is tried again shortly, and the next time this page opens.');
     await expect(page.getByTestId('owner-preview').and(page.locator('[data-call="build"]')).getByTestId('preview-not-logged')).toContainText(
-      /^\d+ of these \d+ calls could not be logged, so none is shown: they are tried again the next time this page opens\.$/,
+      /^\d+ of these \d+ calls could not be logged, so none is shown: they are tried again shortly, and the next time this page opens\.$/,
     );
     await expect(lineup).not.toContainText('each one shown is logged');
     await noneShown(page);
-    // not tried again on this view
-    await page.waitForTimeout(3000);
-    expect(log.batches).toHaveLength(1);
-    // the next view tries again, and shows what the log then holds
+    // the log answers on the second try: the same view asks again, without a reload, and shows what the log then holds
     log.answer = 'worker';
-    await page.reload();
-    await expect(lineup.getByTestId('lineup-plan')).toBeVisible();
+    await expect(lineup.getByTestId('lineup-plan')).toBeVisible({ timeout: 15_000 });
     await expect(lineup).toContainText('each one shown is logged.');
-    expect(log.batches).toHaveLength(2);
+    expect(log.batches.length).toBeGreaterThanOrEqual(2);
   });
 }
 

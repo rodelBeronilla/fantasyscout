@@ -89,6 +89,14 @@ describe('Pickups top adds (#819)', () => {
     expect(t?.drop).toBe('g1');
   });
 
+  it('names a different drop for each add, and none once the droppable players are named', () => {
+    const roster = ['g1', 'g3', 'g4', 'f1'];
+    const rows = [row('a', { window_value: 5 }), row('b', { window_value: 4 }), row('c', { window_value: 3 })];
+    const drops = topAdds({ ...base, rows, drops: ['g1', 'g3'], roster }).map((t) => t.drop);
+    expect(drops).toEqual(['g1', 'g3', null]);
+    expect(dropFor('a', ['g1', 'g3'], roster, position, new Set(['g1']))).toBe('g3');
+  });
+
   it('names no drop without the league’s rosters', () => {
     const [t] = topAdds({ ...base, rows: [row('a')] });
     expect(t?.drop).toBeNull();
