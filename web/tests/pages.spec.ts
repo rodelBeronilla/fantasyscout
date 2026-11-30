@@ -1647,15 +1647,17 @@ test("a matchup page that is another week's is never kept under the week asked f
   await expect(page.getByTestId('yahoo-weeks-stop')).toContainText('with the page for week 12');
 });
 
-test("a page with three rows, and a page that does not say which week it shows, stop the reading as pages that are not matchup pages, not as 'did not answer' (#1119)", async ({ page, browserName }) => {
+test("a page with three rows, and a page that does not say which week it shows, stop the reading, each said as what it is, not as 'did not answer' (#1119)", async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one engine is enough for the bookmarklet');
   test.setTimeout(120_000); // the week pages a second apart
   const real = readFileSync('tests/fixtures/data/yahoo/week-2-1v3.html', 'utf8');
   const row = /<tr class="Alt Last">[\s\S]*?<\/tr>/.exec(real)![0];
   const three = real.replace(row, row.replace('Alt Last', 'Alt') + row.replace('/nba/12345/3', '/nba/12345/4'));
   const unmarked = real.replace(/<section class="Mod" id="matchupweek"[^>]*><\/section>/, '');
-  const said = 'Yahoo answered the matchup page for week 2 (Dunk Dynasty) with an error page, not a matchup page, so that week and the ones after it were not read; run the bookmark again later.';
-  for (const body of [three, unmarked]) {
+  const tail = ', so that week and the ones after it were not read; run the bookmark again later.';
+  const errorPage = 'Yahoo answered the matchup page for week 2 (Dunk Dynasty) with an error page, not a matchup page' + tail;
+  const unread = "Yahoo answered the matchup page for week 2 (Dunk Dynasty) with that week's matchup page, but its table did not show the two teams of a matchup" + tail;
+  for (const [body, said] of [[three, unread], [unmarked, errorPage]] as const) {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await weekTwoAnswers(page, body);
     await expect(page.getByTestId('yahoo-weeks-stop')).toHaveText(said);

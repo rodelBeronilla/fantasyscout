@@ -35,12 +35,13 @@ export interface YahooPages {
   weeksStop?: WeeksStop;
 }
 
-export type WeeksStopWhy = 'not-shown' | 'not-shown-no-settings' | 'error-page' | 'other-week';
+export type WeeksStopWhy = 'not-shown' | 'not-shown-no-settings' | 'error-page' | 'other-week' | 'unread-table';
 
 /**
  * Where the weeks' reading stopped (#1049, #1063, #1119). No `why`: Yahoo did not answer. `error-page`: it
  * answered with a page that is not a matchup page. `other-week`: it answered with the matchup page of week
- * `shown`. `not-shown`: it answered with this week's page without the team asked for; `not-shown-no-settings`
+ * `shown`. `unread-table`: it answered with this week's matchup page, but its table did not show the two
+ * teams of a matchup. `not-shown`: it answered with this week's page without the team asked for; `not-shown-no-settings`
  * the same, when the settings page had also failed, so the playoff weeks were not known.
  */
 export interface WeeksStop {
@@ -137,7 +138,7 @@ function cleanWeeks(raw: { weekLabels?: unknown; weeks?: unknown; weeksStop?: un
 
 /** The reason a stop carries, when it is one this build knows; `other-week` only with the week the page showed. */
 export function stopWhy(stop: { why?: unknown; shown?: unknown }): { why?: WeeksStopWhy; shown?: number } {
-  if (stop.why === 'not-shown' || stop.why === 'not-shown-no-settings' || stop.why === 'error-page') return { why: stop.why };
+  if (stop.why === 'not-shown' || stop.why === 'not-shown-no-settings' || stop.why === 'error-page' || stop.why === 'unread-table') return { why: stop.why };
   if (stop.why === 'other-week' && isWeek(stop.shown)) return { why: stop.why, shown: stop.shown };
   return {};
 }
@@ -203,6 +204,8 @@ export function weeksLines(
         ? `Yahoo's league home page showed no matchups (between seasons, or Yahoo changed the page), so no week's matchups were read this time${kept}. Run the bookmark again once Yahoo shows this week's matchups.`
         : stop.why === 'other-week'
           ? `Yahoo answered the matchup page for week ${stop.week} (${team}) with the page for week ${stop.shown}, which is not kept as week ${stop.week}, ${after}`
+          : stop.why === 'unread-table'
+            ? `Yahoo answered the matchup page for week ${stop.week} (${team}) with that week's matchup page, but its table did not show the two teams of a matchup, ${after}`
           : stop.why === 'error-page'
             ? `Yahoo answered the matchup page for week ${stop.week} (${team}) with an error page, not a matchup page, ${after}`
             : stop.why === 'not-shown' || stop.why === 'not-shown-no-settings'

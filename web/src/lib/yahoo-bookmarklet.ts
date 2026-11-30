@@ -332,7 +332,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
     }
     const store = 'fantasyscout:weeks:' + leagueId;
     const weeks: { week: number; final: boolean; pages: Totals[]; left?: number[]; confirmed?: boolean }[] = [];
-    let weeksStop: { week: number; page: string; why?: 'not-shown' | 'not-shown-no-settings' | 'error-page' | 'other-week'; shown?: number } | undefined;
+    let weeksStop: { week: number; page: string; why?: 'not-shown' | 'not-shown-no-settings' | 'error-page' | 'other-week' | 'unread-table'; shown?: number } | undefined;
     // the first playoff week, from the settings page's line "6 teams - Week 20, 21 and 22 (...)" (#1063)
     // (the pattern the site's own reading of that line uses: "Week 20" or "Weeks 20, 21 and 22", any spacing)
     const playoffFrom = Number((/weeks?\s+(\d+)/i.exec(settings.playoffs || '') || [])[1]) || 0;
@@ -387,7 +387,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           }
           if (!page || !totals || !shownWeek || shownWeek !== w || !shown) {
             // what happened: no answer, an answer that is not a matchup page, another week's page, or this week's without the team
-            const why = !page ? undefined : !totals || !shownWeek ? 'error-page' : shownWeek !== w ? 'other-week' : settingsPage ? 'not-shown' : 'not-shown-no-settings';
+            const why = !page ? undefined : !shownWeek ? 'error-page' : shownWeek !== w ? 'other-week' : !totals ? 'unread-table' : settingsPage ? 'not-shown' : 'not-shown-no-settings';
             weeksStop = { week: w, page: path, ...(why ? { why } : {}), ...(why === 'other-week' ? { shown: shownWeek } : {}) };
             break;
           }

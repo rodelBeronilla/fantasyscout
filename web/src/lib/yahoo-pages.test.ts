@@ -398,6 +398,7 @@ describe("every week's matchup totals, from the week pages (#1049)", () => {
     const line = (stop: object, weeks = [w(1, true)]) => weeksLines({ weeks, weeksStop: { week: 2, page, team: 'Dunk Dynasty', ...stop } }).stop;
     expect(line({})).toBe('Yahoo did not answer the matchup page for week 2 (Dunk Dynasty), so that week and the ones after it were not read; run the bookmark again later.');
     expect(line({ why: 'error-page' })).toBe('Yahoo answered the matchup page for week 2 (Dunk Dynasty) with an error page, not a matchup page, so that week and the ones after it were not read; run the bookmark again later.');
+    expect(line({ why: 'unread-table' })).toBe("Yahoo answered the matchup page for week 2 (Dunk Dynasty) with that week's matchup page, but its table did not show the two teams of a matchup, so that week and the ones after it were not read; run the bookmark again later.");
     expect(line({ why: 'other-week', shown: 5 })).toBe('Yahoo answered the matchup page for week 2 (Dunk Dynasty) with the page for week 5, which is not kept as week 2, so that week and the ones after it were not read; run the bookmark again later.');
     expect(line({ why: 'not-shown-no-settings' })).toContain("Yahoo's settings page did not answer either, so the playoff weeks were not known");
     expect(line({ why: 'not-shown' })).not.toContain('settings page');
