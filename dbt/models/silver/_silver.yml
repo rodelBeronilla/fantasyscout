@@ -968,6 +968,8 @@ models:
         description: "Average pick in ESPN drafts; out of season the WNBA gives most players one placeholder value"
       - name: auction_value_average
         description: "Average price in ESPN auction drafts"
+      - name: espn_slots
+        description: "The lineup slots ESPN says an NBA player can fill, as Yahoo's labels in the order PG, SG, G, SF, PF, F, C, UTIL, comma-separated (from ESPN's eligibleSlots); null for the WNBA and when ESPN sent none"
       - name: percent_owned_change
         description: "Change in percent_owned over the last week, in percentage points"
       - name: espn_rank_standard

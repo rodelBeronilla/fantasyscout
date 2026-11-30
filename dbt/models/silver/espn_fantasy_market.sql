@@ -21,6 +21,17 @@ select
     espn_player_id,
     full_name,
     espn_team_id,
+    -- ESPN's NBA lineup-slot ids as the labels Yahoo shows (D11-9): "PG,G,UTIL". The combined
+    -- slots (7 to 10) and the bench and IR slots (12, 13) add nothing the labels do not say. The
+    -- WNBA's slot ids are not the NBA's, so a WNBA player has none.
+    case
+        when league = 'nba' and eligible_slots is not null then nullif(concat_ws(',',
+            {%- set labels = [(0, 'PG'), (1, 'SG'), (5, 'G'), (2, 'SF'), (3, 'PF'), (6, 'F'), (4, 'C'), (11, 'UTIL')] %}
+            {%- for id, label in labels %}
+            case when ',' || replace(replace(replace(eligible_slots, '[', ','), ']', ','), ' ', '') || ',' like '%,{{ id }},%' then '{{ label }}' end{{ "," if not loop.last }}
+            {%- endfor %}
+        ), '')
+    end as espn_slots,
     try_cast(percent_owned as double) as percent_owned,
     try_cast(percent_started as double) as percent_started,
     try_cast(average_draft_position as double) as average_draft_position,
