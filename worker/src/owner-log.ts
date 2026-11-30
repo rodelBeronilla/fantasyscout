@@ -55,7 +55,7 @@ const BATCH_TRIES = 16;
  * Worker instance, so it bounds a runaway page, not a determined caller (only the owner's cookie
  * opens the route, and a day's file stops at MAX_DAY_BYTES in any case).
  */
-export const WRITE_LIMIT_PER_MINUTE = 120;
+const WRITE_LIMIT_PER_MINUTE = 120;
 let rate = { minute: -1, count: 0 };
 function overRate(now: number): boolean {
   const minute = Math.floor(now / 60_000);
