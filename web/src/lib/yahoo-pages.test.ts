@@ -164,8 +164,19 @@ describe("a league's roster rules from the bookmark (#1022)", () => {
     const { setup } = applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), payload, players, NOV_8);
     expect([setup.lineup, setup.rosterSpots, setup.ilSlots, setup.addsPerWeek, setup.waiverDays]).toEqual([{ G: 3, F: 3, C: 1, UTIL: 3 }, 13, 2, 4, 2]);
     expect(setup.source?.slots).toEqual({ '1': 'UTIL', '2': 'BN', '3': 'UTIL', '4': 'UTIL' });
+    // the page did not say which day's lineup it showed, so none is claimed
+    expect(setup.source?.slotsDate).toBeUndefined();
     // the manager's roster at the week's first import, for the adds made since
     expect(setup.source?.week).toEqual({ monday: '2026-11-02', roster: ['2'] });
+  });
+
+  it('keeps the day the lineups are of, only when it is a date', () => {
+    const run = (slotsDate: unknown) => {
+      const payload = parseYahooHash(hash({ ...v3, slotsDate, teams: v3.teams.map((t) => ({ ...t, players: t.players.map((p) => ({ ...p, slot: 'Util' })) })) }))!;
+      return applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), payload, players, NOV_8).setup.source?.slotsDate;
+    };
+    expect(run('2026-11-20')).toBe('2026-11-20');
+    expect(run('Friday')).toBeUndefined();
   });
 });
 

@@ -1348,7 +1348,7 @@ test("the Yahoo bookmarklet brings the standings, this week's opponent and score
     await expect(matchup.getByTestId('matchup-table').locator('thead')).toContainText('So far');
     await expect(matchup.getByTestId('matchup-table').locator('thead')).toContainText('Projected final');
     // games left both ways, the lineups as set on Yahoo beside the best lineup
-    await expect(matchup.getByTestId('matchup-games')).toContainText(/Games left this week, best lineup: you [\d.]+, Triple Doubles [\d.]+\. As set on Yahoo: you [\d.]+, Triple Doubles [\d.]+\./);
+    await expect(matchup.getByTestId('matchup-games')).toContainText(/Games left this week, best lineup: you [\d.]+, Triple Doubles [\d.]+\. As set on Yahoo \([^)]+\): you [\d.]+, Triple Doubles [\d.]+\./);
   }
 });
 
@@ -4781,8 +4781,8 @@ test("My Team shows the score so far beside the projected final, games left both
   await expect(matchup.getByTestId('matchup-row').filter({ hasText: 'PTS' })).toContainText('91');
   // the benched player's games are in the best lineup and not in the lineup as set
   const games = matchup.getByTestId('matchup-games');
-  await expect(games).toContainText(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo: you (\d+), Second (\d+)\./);
-  const [, best, , asSet] = (await games.textContent())!.match(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo: you (\d+), Second (\d+)/)!.map(Number);
+  await expect(games).toContainText(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo \([^)]+\): you (\d+), Second (\d+)\./);
+  const [, best, , asSet] = (await games.textContent())!.match(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo \([^)]+\): you (\d+), Second (\d+)/)!.map(Number);
   expect(asSet).toBeLessThan(best!);
   await expect(page.getByTestId('matchup-games-note')).toContainText('The projection uses the best lineup.');
   for (const theme of ['dark', 'light']) {

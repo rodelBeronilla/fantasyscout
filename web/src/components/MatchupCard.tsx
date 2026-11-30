@@ -49,6 +49,13 @@ function basisNote(basis: MatchupBasis | null, host: 'espn' | 'yahoo' | undefine
   return 'ESPN has no score for this matchup yet, so the week projects from the games left.';
 }
 
+/** Which day's lineup "as set" is: the day the host's page showed, else said plainly that it is not known. */
+function lineupDay(day: string | undefined): string {
+  if (!day) return "the lineup's day is not known";
+  const d = new Date(`${day}T12:00:00Z`);
+  return `the lineup of ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+}
+
 /**
  * Games left this week, said two ways when the host's lineups are known (#1022): the best lineup
  * each roster can field (every healthy player who fits a slot starts each day; out, doubtful and
@@ -56,19 +63,19 @@ function basisNote(basis: MatchupBasis | null, host: 'espn' | 'yahoo' | undefine
  * manager had them set when the host was read, kept for the rest of the week, which is what Yahoo
  * counts as games remaining.
  */
-function GamesLeft({ mine, theirs, them, asSet, host }: { mine: number; theirs: number; them: string; asSet: { mine: number; theirs: number } | null; host: 'espn' | 'yahoo' | undefined }) {
+function GamesLeft({ mine, theirs, them, asSet, host, day }: { mine: number; theirs: number; them: string; asSet: { mine: number; theirs: number } | null; host: 'espn' | 'yahoo' | undefined; day?: string }) {
   return (
     <p className="mt-1 text-sm" data-testid="matchup-games">
       Games left this week{asSet ? ', best lineup' : ''}: you {gamesLeft(mine)}, {them} {gamesLeft(theirs)}.
       {asSet && (
         <>
           {' '}
-          As set on {host === 'espn' ? 'ESPN' : 'Yahoo'}: you {gamesLeft(asSet.mine)}, {them} {gamesLeft(asSet.theirs)}.
+          As set on {host === 'espn' ? 'ESPN' : 'Yahoo'} ({lineupDay(day)}): you {gamesLeft(asSet.mine)}, {them} {gamesLeft(asSet.theirs)}.
         </>
       )}
       <span className="block text-xs text-muted" data-testid="matchup-games-note">
         {asSet
-          ? `Best lineup: every healthy player who fits a slot starts each day; out, doubtful and inactive players count no games, on both sides. As set: the lineups each manager had set when the bookmark ran, kept for the rest of the week, with the same players out. The projection uses the best lineup.`
+          ? `Best lineup: every healthy player who fits a slot starts each day; out, doubtful and inactive players count no games, on both sides. As set: the lineups each manager had set on the day named, kept for every remaining day of the week (a lineup changed on a later day is not seen), with the same players out. The projection uses the best lineup.`
           : 'Each lineup is the best its roster can field: every healthy player who fits a slot starts each day; out, doubtful and inactive players count no games, on both sides.'}
       </span>
     </p>
@@ -229,7 +236,7 @@ export function Matchup({
             )}
             <strong>{fmt(match.mine.fpts, 0)} fantasy points</strong> to {them}&apos;s {fmt(match.theirs.fpts, 0)} this week.
           </p>
-          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} />
+          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} />
           {basis?.live && basis.read && (
             <p className="mt-1 text-xs text-muted" data-testid="matchup-read">
               {readLine(basis.read, setup.source?.host)}
@@ -271,7 +278,7 @@ export function Matchup({
             )}
             .
           </p>
-          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} />
+          <GamesLeft mine={match.mine.games} theirs={match.theirs.games} them={them} asSet={asSet} host={setup.source?.host} day={setup.source?.slotsDate} />
           {basis?.live && basis.read && (
             <p className="mt-1 text-xs text-muted" data-testid="matchup-read">
               {readLine(basis.read, setup.source?.host)}
