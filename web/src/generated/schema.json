@@ -972,6 +972,13 @@
        "type": "varchar"
       },
       {
+       "description": "ESPN's eligibleSlots: the lineup slot ids the player can fill, as a JSON array",
+       "meta": {},
+       "name": "eligible_slots",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "Share of ESPN leagues rostering the player",
        "meta": {},
        "name": "percent_owned",
@@ -1100,6 +1107,13 @@
        "description": "ESPN's default position id",
        "meta": {},
        "name": "position_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "ESPN's eligibleSlots: the lineup slot ids the player can fill, as a JSON array",
+       "meta": {},
+       "name": "eligible_slots",
        "tests": [],
        "type": "varchar"
       },
@@ -9697,6 +9711,13 @@
        "type": "varchar"
       },
       {
+       "description": "The lineup slots ESPN says an NBA player can fill, as Yahoo's labels in the order PG, SG, G, SF, PF, F, C, UTIL, comma-separated (from ESPN's eligibleSlots); null for the WNBA and when ESPN sent none",
+       "meta": {},
+       "name": "espn_slots",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "Percent of ESPN leagues rostering the player, 0-100; null when no league does",
        "meta": {},
        "name": "percent_owned",
@@ -9769,7 +9790,12 @@
      "reads": [
       "espn_fantasy_players"
      ],
-     "unit_tests": []
+     "unit_tests": [
+      {
+       "description": "ESPN's eligibleSlots ids become Yahoo's slot labels in a fixed order: a center is eligible at C and UTIL only, a guard-forward at PG, G, SF, F and UTIL. The combined slots (7 to 10) and the bench and IR slots (12, 13) add no label. A player with no list has no slots, and the WNBA's ids are not the NBA's, so a WNBA player has none.",
+       "name": "espn_fantasy_market_names_the_lineup_slots_an_nba_player_can_fill"
+      }
+     ]
     },
     {
      "checks": [],
@@ -19132,6 +19158,13 @@
        "type": "varchar"
       },
       {
+       "description": "The lineup slots ESPN says the player can fill, as Yahoo's labels, comma-separated (espn_fantasy_market); null for the WNBA and when ESPN sent none",
+       "meta": {},
+       "name": "espn_slots",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "Percent of ESPN leagues rostering the player, 0-100; null when no league does",
        "meta": {},
        "name": "percent_owned",
@@ -26115,6 +26148,13 @@
        "type": "varchar"
       },
       {
+       "description": "The lineup slots ESPN says the player can fill, as Yahoo's labels, comma-separated (fct_market_value); null for the WNBA and when ESPN sent none",
+       "meta": {},
+       "name": "espn_slots",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "What the player's team still plays for: eliminated, clinched or racing (fct_team_stakes)",
        "meta": {},
        "name": "team_stakes",
@@ -30218,6 +30258,11 @@
    "description": "ESPN marks the sides of an All-Star game (Team LeBron against Team Durant) inactive teams. Either side inactive makes the event an exhibition; two league teams, or a payload without the flag, do not.",
    "model": "espn_events",
    "name": "an_event_between_inactive_teams_is_an_exhibition"
+  },
+  {
+   "description": "ESPN's eligibleSlots ids become Yahoo's slot labels in a fixed order: a center is eligible at C and UTIL only, a guard-forward at PG, G, SF, F and UTIL. The combined slots (7 to 10) and the bench and IR slots (12, 13) add no label. A player with no list has no slots, and the WNBA's ids are not the NBA's, so a WNBA player has none.",
+   "model": "espn_fantasy_market",
+   "name": "espn_fantasy_market_names_the_lineup_slots_an_nba_player_can_fill"
   },
   {
    "description": "A past season's ADP (#786) is known the day before the season's first regular-season game, not the day a history run landed it. A preseason game earlier in the schedule does not count. A draft position of 0 is ESPN's placeholder and is left out; the rank breaks a tie by player id.",

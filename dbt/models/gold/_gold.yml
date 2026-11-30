@@ -607,6 +607,8 @@ models:
         description: "ESPN athlete id"
       - name: market_rank
         description: "Order by ESPN average draft position among players with a real one; null for undrafted players and for a league whose positions are a placeholder"
+      - name: espn_slots
+        description: "The lineup slots ESPN says the player can fill, as Yahoo's labels, comma-separated (espn_fantasy_market); null for the WNBA and when ESPN sent none"
       - name: ownership_bucket
         description: "most (70%+ of ESPN leagues), many (40 to 70), some (10 to 40), few (1 to 10) or rare (under 1)"
         data_tests:
@@ -1653,6 +1655,8 @@ models:
         data_tests:
           - accepted_values:
               values: [most, many, some, few, rare]
+      - name: espn_slots
+        description: "The lineup slots ESPN says the player can fill, as Yahoo's labels, comma-separated (fct_market_value); null for the WNBA and when ESPN sent none"
       - name: ownership_trend
         description: "rising or falling ESPN ownership (fct_market_value); null when steady or unknown"
       - name: team_stakes

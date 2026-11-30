@@ -30,6 +30,7 @@ select
     {{ json_text('players.player', '$.fullName') }} as full_name,
     {{ json_text('players.player', '$.proTeamId') }} as espn_team_id,
     {{ json_text('players.player', '$.defaultPositionId') }} as position_id,
+    {{ json_text('players.player', '$.eligibleSlots') }} as eligible_slots,
     {{ json_text('players.player', '$.ownership.percentOwned') }} as percent_owned,
     {{ json_text('players.player', '$.ownership.percentStarted') }} as percent_started,
     {{ json_text('players.player', '$.ownership.averageDraftPosition') }} as average_draft_position,

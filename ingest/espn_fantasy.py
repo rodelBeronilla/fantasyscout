@@ -3,9 +3,10 @@ are rostered, for both leagues (ESPN runs fantasy WNBA as well as NBA).
 
 ESPN's fantasy API returns every player with full stat lines and written outlooks, about 26 MB
 for the NBA, and ignores requests to narrow it. A run fetches it once a day and lands only what
-the platform uses: the player, team and position, the share of ESPN leagues that roster and start
-him, the average draft position and auction value, and ESPN's own draft ranks. The written
-outlook (licensed editorial) is never landed. The site publishes ranks and ownership buckets
+the platform uses: the player, team, position and the lineup slots he is eligible for, the share
+of ESPN leagues that roster and start him, the average draft position and auction value, and
+ESPN's own draft ranks. The written outlook (licensed editorial) is never landed.
+The site publishes ranks and ownership buckets
 derived from these, not ESPN's numbers (ADR 0008).
 
 A history run (#786) lands a past season's market once, under its own endpoint (fantasy_adp), so
@@ -75,6 +76,8 @@ def trim_players(body: bytes) -> list[dict[str, Any]]:
                 "fullName": p.get("fullName"),
                 "proTeamId": p.get("proTeamId"),
                 "defaultPositionId": p.get("defaultPositionId"),
+                # the lineup slots ESPN says he can fill, as ESPN's slot ids (D11-9)
+                "eligibleSlots": p.get("eligibleSlots"),
                 "ownership": {k: ownership.get(k) for k in OWNERSHIP_KEYS},
                 "draftRanks": {k: (v or {}).get("rank") for k, v in ranks.items()},
             }
