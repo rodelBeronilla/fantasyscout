@@ -211,7 +211,8 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           const res = await fetch(base + t, { credentials: 'include' });
           const text = await res.text();
           if (capture) pages.push({ url: base + t, status: res.status, html: text });
-          if (res.status >= 500) hard = true;
+          // a page that refused (throttled, forbidden, broken) is a team not read; only a 404 or an empty 200 may be an id past the league's last team
+          if (!res.ok && res.status !== 404) hard = true;
           if (res.ok) {
             const page = new DOMParser().parseFromString(text, 'text/html');
             players = rosterOf(page);

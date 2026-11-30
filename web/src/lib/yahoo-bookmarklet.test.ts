@@ -135,7 +135,7 @@ describe('a team page that does not answer (#1140)', () => {
     parentElement: null,
   });
   /** Runs the bookmark on a fake league page; `ok` is the team ids whose page answers; returns the payload it went to the League page with. */
-  async function run(linked: number[], ok: number[], throwing: number[] = [], standings: number[] = []): Promise<{ teams: { id: number }[]; unread?: number[] }> {
+  async function run(linked: number[], ok: number[], throwing: number[] = [], standings: number[] = [], throttled: number[] = []): Promise<{ teams: { id: number }[]; unread?: number[] }> {
     const anchors = linked.map((id) => fake('Team ' + id, '/nba/77/' + id));
     const page = (id: number) => {
       const slot = fake('PG');
@@ -158,6 +158,7 @@ describe('a team page that does not answer (#1140)', () => {
       if (url.endsWith('/nba/77/') && standings.length) return { ok: true, status: 200, text: async () => 'home' };
       const id = Number(/\/nba\/77\/(\d+)$/.exec(url)?.[1]);
       if (throwing.includes(id)) throw new Error('offline');
+      if (throttled.includes(id)) return { ok: false, status: 429, text: async () => '' };
       return ok.includes(id) ? { ok: true, status: 200, text: async () => 'team ' + id } : { ok: false, status: 404, text: async () => '' };
     };
     g.DOMParser = class {
@@ -214,6 +215,12 @@ describe('a team page that does not answer (#1140)', () => {
     const payload = await run([], [1, 2, 4, 5, 7]);
     expect(payload.teams.map((t) => t.id)).toEqual([1, 2, 4, 5, 7]);
     expect(payload.unread).toEqual([3, 6]);
+  });
+
+  it('with no team links, the last teams throttled (429) are named even when nothing else answers', async () => {
+    const payload = await run([], [1, 2, 3], [], [], [4, 5]);
+    expect(payload.teams.map((t) => t.id)).toEqual([1, 2, 3]);
+    expect(payload.unread).toEqual([4, 5]);
   });
 
   it('says nothing when every team answered', async () => {
