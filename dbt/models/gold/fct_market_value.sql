@@ -68,6 +68,7 @@ select
         when percent_owned_change >= 1 then 'rising'
         when percent_owned_change <= -1 then 'falling'
     end as ownership_trend,
+    espn_slots,
     percent_owned,
     percent_started,
     average_draft_position,

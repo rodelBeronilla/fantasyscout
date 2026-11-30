@@ -17,6 +17,7 @@ FULL_PLAYER = {
     "fullName": "Nikola Jokic",
     "proTeamId": 7,
     "defaultPositionId": 5,
+    "eligibleSlots": [4, 6, 9, 10, 11, 12],
     "ownership": {"percentOwned": 99.93, "averageDraftPosition": 1.69, "percentStarted": 95.98},
     "draftRanksByRankType": {"STANDARD": {"rank": 1, "auctionValue": 65}, "ROTO": {"rank": 1}},
     "seasonOutlook": "Licensed editorial that must not be landed.",
@@ -34,6 +35,11 @@ def test_a_player_keeps_the_market_and_loses_the_outlook_and_the_stats() -> None
     assert player["ownership"]["averageDraftPosition"] == 1.69
     assert player["draftRanks"] == {"STANDARD": 1, "ROTO": 1}
     assert "seasonOutlook" not in player and "stats" not in player
+
+
+def test_a_player_keeps_the_lineup_slots_espn_says_he_can_fill() -> None:
+    [player] = trim_players(json.dumps([FULL_PLAYER]).encode())
+    assert player["eligibleSlots"] == [4, 6, 9, 10, 11, 12]
 
 
 def test_the_market_lands_once_a_day_with_every_player_asked_for(tmp_path: Path) -> None:
