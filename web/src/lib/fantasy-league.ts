@@ -148,6 +148,8 @@ export interface LeagueSource {
    * when the page answered without the team asked for, and that team's name at the import (#1063).
    */
   weeksStop?: { week: number; page: string; why?: 'not-shown'; team?: string };
+  /** Yahoo's ids of the teams whose page did not answer at the latest import, so the league here is incomplete (#1140). */
+  unread?: number[];
 }
 
 /** The league: its settings, its teams in draft order, their rosters and a draft log. */
@@ -348,6 +350,7 @@ function cleanSource(raw: unknown): LeagueSource | undefined {
     ...(stop && typeof stop === 'object' && isPeriod(stop.week) && typeof stop.page === 'string' ? { weeksStop: { week: stop.week, page: stop.page.slice(0, 80), ...(stop.why === 'not-shown' ? { why: stop.why } : {}), ...(typeof stop.team === 'string' ? { team: stop.team.slice(0, 60) } : {}) } } : {}), // def: a page's path and a team's name, at most
     // the home page failed or showed no matchups, so no week was read (#1049)
     ...(stop && typeof stop === 'object' && stop.week === 0 && (stop.page === 'home' || stop.page === 'home-no-matchups') ? { weeksStop: { week: 0, page: stop.page } } : {}),
+    ...(Array.isArray(s.unread) && s.unread.some(isPeriod) ? { unread: s.unread.filter(isPeriod).slice(0, 100) } : {}), // def: no league has a hundred teams unread
     ...(s.slots && typeof s.slots === 'object' && !Array.isArray(s.slots)
       ? { slots: Object.fromEntries(Object.entries(s.slots).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length <= 6)) }
       : {}),
