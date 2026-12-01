@@ -20,6 +20,7 @@ export interface Feature {
   readonly next: string;
   readonly dates?: readonly string[];
   readonly bar?: string;
+  readonly passed?: boolean;
 }
 
 /** The pages a feature lives on. */
@@ -397,6 +398,7 @@ export const FEATURES: readonly Feature[] = [
     "what": "An NBA player's games in the week, less his share of second nights of back-to-backs sat (S1)",
     "page": "team",
     "verdict": "open",
+    "passed": true,
     "shown": "hidden",
     "adr": 12,
     "issue": 1079,

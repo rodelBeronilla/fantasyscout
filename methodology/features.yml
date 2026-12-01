@@ -10,6 +10,7 @@
 #   shown       for a feature with no switch: shown, badged (shown with "not yet validated") or hidden
 #   adr, issue  where its verdict is recorded and where its next judgement is tracked
 #   parameters  the registry entries (methodology/parameters.yml) it is built on
+#   passed      true on an open feature that passed its judged seasons and waits on live weeks
 #   next        when it is next judged; dates (YYYY-MM-DD) and bar (the pass bar's comment) when set
 #
 # The web reads it through web/src/generated/features.ts (uv run python -m ops.parameters).
@@ -248,6 +249,7 @@ features:
     what: "An NBA player's games in the week, less his share of second nights of back-to-backs sat (S1)"
     page: team
     verdict: open
+    passed: true
     shown: hidden
     adr: 12
     issue: 1079

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FEATURES } from '../generated/features';
-import { judgingDates, shownOf, SWITCHES, verdictRows } from './verdicts';
+import { judgingDates, shownOf, SWITCHES, verdictLabel, verdictRows } from './verdicts';
 
 // The site's switch list and methodology/features.yml must agree (#947): a call is hidden exactly
 // when its verdict is not a pass, so the Methodology table and the pages cannot drift apart.
@@ -50,6 +50,15 @@ describe('the verdict table', () => {
   it('gives the week-level features their two looks', () => {
     const row = verdictRows().find((r) => r.feature.id === 'lineup')!;
     expect(row.next).toBe("On 2026-27's weeks: 18 January and 15 March 2027");
+  });
+});
+
+describe('verdictLabel', () => {
+  it('says an open feature that passed its judged seasons is confirming, and leaves the other open ones', () => {
+    const nba = FEATURES.find((x) => x.id === 'week-games-rest-nba')!;
+    expect(verdictLabel(nba)).toBe('Passed its judged seasons; confirming on live weeks');
+    expect(verdictLabel(FEATURES.find((x) => x.id === 'preseason-value')!)).toBe('Not yet judged');
+    expect(verdictLabel(FEATURES.find((x) => x.id === 'board-value')!)).toBe('Validated');
   });
 });
 

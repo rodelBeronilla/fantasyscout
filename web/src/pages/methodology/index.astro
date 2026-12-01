@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { ADR_FILES } from '../../generated/features';
 import { PARAMETERS } from '../../generated/parameters';
 import { href, REPO_URL } from '../../lib/site';
-import { SHOWN_LABEL, VERDICT_LABEL, VERDICTS, verdictRows, type Verdict } from '../../lib/verdicts';
+import { SHOWN_LABEL, VERDICT_LABEL, verdictLabel, VERDICTS, verdictRows, type Verdict } from '../../lib/verdicts';
 
 // Every number the models and the calls use, from methodology/parameters.yml (#765). The page is
 // built from the generated module, so it cannot drift from what the site runs on.
@@ -114,7 +114,7 @@ const dot = 'text-muted md:hidden';
               </td>
               <td class={`${inline} font-medium ${VERDICT_TONE[f.verdict]}`}>
                 <span class={dot}> · </span>
-                {VERDICT_LABEL[f.verdict]}
+                {verdictLabel(f)}
               </td>
               <td class={inline}>
                 <span class={dot}> · </span>

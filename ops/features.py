@@ -27,7 +27,7 @@ SHOWN = {"shown", "badged", "hidden"}
 REQUIRED = {"id", "what", "page", "verdict", "parameters", "next"}
 # ``result``: a judged feature's number with its unit and bar, kept in the registry and left off
 # the public table, where a bare number would not say what it is (owner, 2026-11-21)
-FIELDS = REQUIRED | {"switch", "shown", "adr", "issue", "dates", "bar", "result"}
+FIELDS = REQUIRED | {"switch", "shown", "adr", "issue", "dates", "bar", "result", "passed"}
 REPO = "https://github.com/rodelBeronilla/fantasyscout"
 
 
@@ -68,6 +68,8 @@ def _row_problems(
         yield f"{fid}: dates must be YYYY-MM-DD, in order"
     if "bar" in f and not str(f["bar"]).startswith(f"{REPO}/issues/{f.get('issue')}#issuecomment-"):
         yield f"{fid}: the bar must be a comment on its issue (#{f.get('issue')})"
+    if "passed" in f and not (f["passed"] is True and f.get("verdict") == "open"):
+        yield f"{fid}: passed is true, and only for an open feature that passed its judged seasons"
     if "result" in f and not (isinstance(f["result"], str) and f["result"].strip()):
         yield f"{fid}: a result is the judged number in words, with its unit and bar"
 
@@ -140,5 +142,6 @@ export interface Feature {
   readonly next: string;
   readonly dates?: readonly string[];
   readonly bar?: string;
+  readonly passed?: boolean;
 }
 """

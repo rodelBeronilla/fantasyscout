@@ -41,6 +41,7 @@ def test_a_bad_row_is_named(tmp_path: Path) -> None:
         "next": "n",
         "dates": [dt.date(2027, 3, 15), dt.date(2027, 1, 18)],
         "bar": "https://example.com",
+        "passed": True,
     }
     data = {"pages": {"team": {"label": "My Team"}}, "features": [row, dict(row)]}
     found = features.problems(data, PARAMS, tmp_path)
@@ -54,11 +55,12 @@ def test_a_bad_row_is_named(tmp_path: Path) -> None:
         "dates must be YYYY-MM-DD, in order",
         "the bar must be a comment on its issue",
         "listed twice",
+        "passed is true",
         "switch s is named by more than one feature",
     ):
         assert any(expected in f for f in found), expected
     ok = {**row, "page": "team", "verdict": "data", "adr": 1, "parameters": [], "dates": []}
-    del ok["shown"], ok["bar"]
+    del ok["shown"], ok["bar"], ok["passed"]
     assert features.problems({"pages": data["pages"], "features": [ok]}, PARAMS, tmp_path) == []
 
 

@@ -22,6 +22,9 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   data: 'Data, no check needed',
 };
 
+/** The verdict as the table words it: an open feature that passed its judged seasons says so. */
+export const verdictLabel = (f: Feature): string => (f.verdict === 'open' && f.passed ? 'Passed its judged seasons; confirming on live weeks' : VERDICT_LABEL[f.verdict]);
+
 export const SHOWN_LABEL: Record<Shown, string> = {
   shown: 'Shown',
   badged: 'Shown, badged',
