@@ -99,7 +99,7 @@ function Row({ p, kind, n, standings }: { p: PlanPlayer; kind: 'target' | 'let-g
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-line py-1.5 first:border-t-0" data-testid="build-row" data-player={p.id}>
       <span className="min-w-0">
-        <a href={href(`/p/${n.league}/${p.id}/`)} className="font-medium underline-offset-4 hover:underline">
+        <a href={href(`/p/${n.league}/${p.id}/`)} className="font-medium underline-offset-4 underline">
           {n.nameOf(p.id)}
         </a>{' '}
         <span className="text-xs text-muted">{[n.detailOf(p.id), where].filter(Boolean).join(' · ')}</span>
@@ -114,7 +114,7 @@ function Row({ p, kind, n, standings }: { p: PlanPlayer; kind: 'target' | 'let-g
           <MoveText move={p.move} n={n} />
         </span>
       )}
-      <a href={link} className="text-xs font-medium text-accent underline-offset-4 hover:underline" data-testid="build-link">
+      <a href={link} className="text-xs font-medium text-accent underline-offset-4 underline" data-testid="build-link">
         {pickup ? 'more on Pickups →' : 'more on Trade →'}
       </a>
     </li>

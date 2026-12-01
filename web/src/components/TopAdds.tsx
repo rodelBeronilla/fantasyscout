@@ -17,7 +17,7 @@ import { Unvalidated } from './ui';
 export type ReviewState = 'no-rosters' | 'loading' | 'ready' | 'no-team' | 'failed';
 
 const label = (c: string) => CATEGORY_LABELS[c] ?? c;
-const link = 'font-medium underline-offset-4 hover:underline';
+const link = 'font-medium underline-offset-4 underline';
 const button = 'rounded-full border border-line px-3 py-0.5 text-xs hover:bg-bg';
 
 /** The reasons in one line: games in the window and on the open days, minutes, a teammate out, categories. */

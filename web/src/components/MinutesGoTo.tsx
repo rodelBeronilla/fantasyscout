@@ -28,7 +28,7 @@ export function MinutesGoTo({
 }) {
   const verb = league === 'wnba' ? 'add her' : 'add him';
   const who = (g: Gainer) => (
-    <a href={href(`/p/${league}/${g.id}/`)} className="font-medium underline-offset-4 hover:underline" title={gainerDetail(g, player)}>
+    <a href={href(`/p/${league}/${g.id}/`)} className="font-medium underline-offset-4 underline" title={gainerDetail(g, player)}>
       {g.name}
     </a>
   );
@@ -38,7 +38,7 @@ export function MinutesGoTo({
         {verb}
       </button>
     ) : (
-      <a href={href(`/p/${league}/${g.id}/`)} className="text-accent underline-offset-4 hover:underline" data-testid="minutes-add">
+      <a href={href(`/p/${league}/${g.id}/`)} className="text-accent underline-offset-4 underline" data-testid="minutes-add">
         {verb}
       </a>
     );

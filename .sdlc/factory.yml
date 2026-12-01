@@ -1,0 +1,70 @@
+# .sdlc/factory.yml - manifest read by the factory collector.
+# Unknown values are null with a "# TBD:" comment; never guessed. Added 2026-11-24.
+product: fantasyscout
+owner: rodelBeronilla             # who approves Guarded and Destructive (GitHub account)
+level_target: L2
+live:
+  urls:
+    - https://fantasyscout.beronilla.rodeo/
+    - https://fantasyscout.beronilla.rodeo/data/latest.json   # build_id, data_as_of per league
+  preview: https://fantasyscout-preview.rodel-beronilla.workers.dev/   # deployed from preprod
+  branch: main                    # production deploys from main; live must equal it
+  deploy: .github/workflows/deploy-web.yml   # runs after CI on main; ships the artifact CI tested
+  rollback: "git revert <sha> (preferred), or from worker/: npx wrangler rollback --env production"
+  data_deploy: .github/workflows/build.yml   # each ingest -> build -> publish gate -> R2 fantasyscout-data
+  data_rollback: "Export data workflow, action rollback (then unpin); fs-export rollback --store r2"
+  window: null                    # TBD: deploys run on merge, with no window. Drills run in quiet hours (after 02:15Z, before 09:30Z).
+  runbook: docs/runbooks/deploy-rollback.md
+checks:
+  required:                       # branch protection on main, as read with gh api on 2026-11-24
+    - "Secrets and workflow hygiene"
+    - "Python (ruff, mypy, pytest)"
+    - "Web (check, lint, build, Playwright)"
+    - "Worker (typecheck, tests, dry-run deploy)"
+    - "dbt build on DuckDB"
+  local:                          # what a factory run must pass in its own container; the build, Playwright and
+                                  # the dry-run deploy stay with CI, which has the browsers
+    - "uv sync --group dbt --group notebooks -q && uv run fs-dev check"
+    - "cd web && npm ci --no-fund --no-audit && npm run check && npm run lint && npm run test:unit"
+    - "cd worker && npm ci --no-fund --no-audit && npm run typecheck"
+    # AGENTS.md "Words": nothing a change adds may match the list (it reads the lines the run added)
+    - |-
+      ! git diff --cached -U0 "$(cat /work/base-sha)" | grep '^+[^+]' | LC_ALL=C.UTF-8 grep -inE "p[l]ex|post[i]ng|hir[i]ng|review[e]r|portfol[i]o|r[ée]sum[ée]|interv[i]ew|competen[c]"
+wording:
+  # the same list, applied to everything the factory writes on pull requests and issues here
+  forbidden: "p[l]ex|post[i]ng|hir[i]ng|review[e]r|portfol[i]o|r[ée]sum[ée]|interv[i]ew|competen[c]"
+backup:
+  what:
+    - "Databricks volume /Volumes/fantasyscout/raw/landing (raw landing; observed-only feeds cannot be fetched again)"
+    - "R2 fantasyscout-data builds/ (seven kept; rebuildable from the landing)"
+  max_age_hours: null             # TBD: no backup of the landing exists (#1149, question for the owner)
+  restore_tested: null            # never
+  rebuildable_from: landing       # published builds only; the landing itself is not rebuildable
+scheduled:                        # live on the home machine, not in this repo's control; see .sdlc/state.md "Live-only settings"
+  - '\FantasyScout morning ingest   04:30 ET  ingest.yml source both     fallback cron 27 9 * * * UTC'
+  - '\FantasyScout evening reports  17:15 ET  ingest.yml source reports  fallback cron 41 22 * * * UTC'
+  - '\FantasyScout late reports 1   18:45 ET  ingest.yml source reports  fallback cron 47 23 * * * UTC'
+  - '\FantasyScout late reports 2   21:15 ET  ingest.yml source reports  fallback cron 17 2 * * * UTC'
+runners: [fantasyscout-runner, fantasyscout-runner-2, fantasyscout-egress-proxy, fantasyscout-ai]   # containers on the home machine (infra/runner)
+risk_paths:                       # Guarded: waits for the owner's Approve review (owner, 2026-11-30; .sdlc/state.md)
+  - web/**                        # what a manager sees
+  - worker/**                     # serving and the API
+  - methodology/**                # verdicts and their parameters
+  - export/**                     # the published numbers
+  - dbt/**                        # the models behind them
+  - .sdlc/**
+  - AGENTS.md
+  - .github/workflows/**
+  - .github/actions/**
+  - .github/CODEOWNERS
+  - infra/**                      # home runner, egress allow-list, host tasks, Databricks bundle
+  - worker/wrangler.toml          # routes, custom domain, bindings
+  - worker/src/policy.ts          # CSP and security headers
+  - tools/dev/merge-pr.sh
+destructive_paths: []             # TBD: deletion is by command, not by path: fs-export prune / delete-orphans,
+                                  # R2 object deletes, landing deletes, resettle_days sweeps (all owner-only, AGENTS.md)
+budgets:
+  discovery_findings_per_week: 5
+  default_model: null             # TBD: set in the factory's job config; no model names in this repo
+  host_workers_total: 8           # owner, 2026-11-16 (docs/runbooks/local-work.md)
+  host_workers_per_agent: 2

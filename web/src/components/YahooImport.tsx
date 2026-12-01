@@ -156,7 +156,7 @@ export default function YahooImport({
     return (
       <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm" data-testid="import-nba-only">
         Importing a league from Yahoo or ESPN works for NBA leagues. Set up a WNBA league by hand below, or{' '}
-        <a href={leagueHref('nba')} className="font-medium text-accent underline-offset-4 hover:underline" data-testid="import-switch-nba">
+        <a href={leagueHref('nba')} className="font-medium text-accent underline-offset-4 underline" data-testid="import-switch-nba">
           switch to the NBA →
         </a>
       </p>

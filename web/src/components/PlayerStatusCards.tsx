@@ -78,7 +78,7 @@ export function NewsCard({ news }: { news: NonNullable<PlayerFile['news']> }) {
             <li key={n.url} className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-xs text-muted">{day(n.published_date)}</span>
               {flag && <Badge tone={flag.tone}>{flag.label}</Badge>}
-              <a href={n.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+              <a href={n.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 underline">
                 {n.headline}
               </a>
             </li>

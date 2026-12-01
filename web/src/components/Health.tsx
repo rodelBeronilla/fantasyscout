@@ -575,7 +575,7 @@ export default function Health() {
                     <Td>{when(b.finished_at)}</Td>
                     <Td>
                       {b.run_url ? (
-                        <a href={b.run_url} className="underline-offset-4 hover:underline" rel="noopener">
+                        <a href={b.run_url} className="underline-offset-4 underline" rel="noopener">
                           {b.run_id}
                         </a>
                       ) : (
