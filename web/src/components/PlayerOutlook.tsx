@@ -173,7 +173,7 @@ export function LeagueStatus({ league, playerId, name }: { league: League; playe
           <a href={q('give')} className={link} data-testid="evaluate-trade">
             Evaluate a trade
           </a>
-          <a href={href('/team/')} className="underline-offset-4 hover:underline">
+          <a href={href('/team/')} className="underline-offset-4 underline">
             My Team →
           </a>
         </>
@@ -188,7 +188,7 @@ export function LeagueStatus({ league, playerId, name }: { league: League; playe
           >
             Add to {setup.names[setup.mine]}
           </button>
-          <a href={href('/streamers/')} className="underline-offset-4 hover:underline">
+          <a href={href('/streamers/')} className="underline-offset-4 underline">
             Compare on Pickups →
           </a>
         </>

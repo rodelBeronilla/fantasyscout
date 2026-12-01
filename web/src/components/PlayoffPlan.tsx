@@ -103,7 +103,7 @@ export function PlayoffPlan({
   const lead = playoffLead(odds ? (odds.odds[setup.mine] ?? 0) : null, mine, place, window);
   const name = (id: string) => byId.get(id)?.full_name ?? id;
   const link = (id: string) => (
-    <a href={href(`/p/${league}/${id}/`)} className="font-medium text-accent underline-offset-4 hover:underline" data-testid="playoff-target">
+    <a href={href(`/p/${league}/${id}/`)} className="font-medium text-accent underline-offset-4 underline" data-testid="playoff-target">
       {name(id)}
     </a>
   );
