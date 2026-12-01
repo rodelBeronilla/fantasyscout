@@ -332,9 +332,10 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
     }
     const store = 'fantasyscout:weeks:' + leagueId;
     const weeks: { week: number; final: boolean; pages: Totals[]; left?: number[]; confirmed?: boolean }[] = [];
-    let weeksStop: { week: number; page: string; why?: 'not-shown' } | undefined;
+    let weeksStop: { week: number; page: string; why?: 'not-shown' | 'not-shown-no-settings' | 'error-page' | 'other-week' | 'unread-table'; shown?: number } | undefined;
     // the first playoff week, from the settings page's line "6 teams - Week 20, 21 and 22 (...)" (#1063)
-    const playoffFrom = Number((/week (\d+)/i.exec(settings.playoffs || '') || [])[1]) || 0;
+    // (the pattern the site's own reading of that line uses: "Week 20" or "Weeks 20, 21 and 22", any spacing)
+    const playoffFrom = Number((/weeks?\s+(\d+)/i.exec(settings.playoffs || '') || [])[1]) || 0;
     // The week a page is Yahoo's matchup page for (#1063): every real one carries #matchup and
     // #matchupweek, whose address names the week (matchup_week=W); an error page has neither. 0 when not one.
     const weekOf = (page: Document | null) => {
@@ -375,14 +376,19 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           // only when the page is Yahoo's matchup page for this week and shows other teams' rows but
           // not this team's; what that means is not known (no such page has been seen yet), so the
           // League page says only what was seen. Anything else stops the reading and is named.
+          // A page is kept under week W only when it says it shows week W itself (#1119): what
+          // Yahoo answers for a week it does not have is another week's page.
+          const shownWeek = weekOf(page);
           const shown = !!totals && totals.rows.some((r) => r.id === t);
-          if (!shown && totals && playoffFrom && w >= playoffFrom && weekOf(page) === w) {
+          if (totals && shownWeek === w && !shown && playoffFrom && w >= playoffFrom) {
             left.push(t);
             covered.add(t);
             continue;
           }
-          if (!totals || !shown) {
-            weeksStop = totals ? { week: w, page: path, why: 'not-shown' } : { week: w, page: path };
+          if (!page || !totals || !shownWeek || shownWeek !== w || !shown) {
+            // what happened: no answer, an answer that is not a matchup page, another week's page, or this week's without the team
+            const why = !page ? undefined : !shownWeek ? 'error-page' : shownWeek !== w ? 'other-week' : !totals ? 'unread-table' : settingsPage ? 'not-shown' : 'not-shown-no-settings';
+            weeksStop = { week: w, page: path, ...(why ? { why } : {}), ...(why === 'other-week' ? { shown: shownWeek } : {}) };
             break;
           }
           ofWeek.push(totals);
@@ -390,7 +396,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           for (const r of totals.rows) covered.add(r.id);
         }
         // a week no page showed is not a week read: stop at its first page
-        if (!weeksStop && !ofWeek.length) weeksStop = { week: w, page: 'matchup?week=' + w + '&mid1=' + (left[0] || 0), why: 'not-shown' };
+        if (!weeksStop && !ofWeek.length) weeksStop = { week: w, page: 'matchup?week=' + w + '&mid1=' + (left[0] || 0), why: settingsPage ? 'not-shown' : 'not-shown-no-settings' };
         // a team another page showed was not left out
         const out = left.filter((id) => !ofWeek.some((p) => p.rows.some((r) => r.id === id)));
         const before = unconfirmed.get(w);
@@ -614,6 +620,8 @@ export function applyYahooImport(
       ...next,
       source: {
         ...yahooSource(payload.leagueId, next.rosters, now, setup.source),
+        // Yahoo's id of each team, so the teams a week left out are kept by id and not by place (#1119)
+        teamIds: payload.teams.map((t) => t.id),
         ...state.source,
         ...(Object.keys(slots).length ? { slots } : {}),
         // the manager's roster at the week's first import, for the adds made since (#1022)
