@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { expect, test } from './fixtures';
 import { expectNoSidewaysScroll } from './viewport';
@@ -4877,6 +4879,29 @@ test('My Team and Rankings with a league pass axe in both themes (#1075)', async
       const found = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       expect(found.violations, `${path} ${theme}`).toEqual([]);
     }
+  }
+});
+
+// every page in the sitemap the build wrote, with the invented league saved, in both themes (#1103)
+const SITEMAP_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'sitemap.xml');
+const SITEMAP_PAGES = existsSync(SITEMAP_FILE)
+  ? [...readFileSync(SITEMAP_FILE, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname)
+  : [];
+test.describe('links set inside text are told apart without hovering (#1103)', () => {
+  test('the sitemap lists the pages', () => expect(SITEMAP_PAGES.length).toBeGreaterThan(10));
+  for (const path of SITEMAP_PAGES) {
+    test(`${path} has no link-in-text-block violation in either theme`, async ({ page }) => {
+      test.slow();
+      await seedEightTeams(page);
+      await page.goto(`${path}?league=nba`);
+      await page.locator('main h1').first().waitFor();
+      await page.waitForLoadState('networkidle');
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+        const found = await new AxeBuilder({ page }).withRules(['link-in-text-block']).analyze();
+        expect(found.violations, `${path} ${theme}`).toEqual([]);
+      }
+    });
   }
 });
 

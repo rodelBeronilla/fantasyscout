@@ -247,7 +247,7 @@ function LineupTile({
         {plan.openSlots > 0 && (
           <>
             {plan.openSlots} open {plan.openSlots === 1 ? 'slot' : 'slots'} to stream into:{' '}
-            <a href={pickups} className="font-medium text-accent underline-offset-4 hover:underline" data-testid="lineup-pickups">
+            <a href={pickups} className="font-medium text-accent underline-offset-4 underline" data-testid="lineup-pickups">
               pickups for those days →
             </a>
           </>
@@ -566,7 +566,7 @@ export default function MyTeam() {
         <LeagueBar setup={setup} rostered={owner.size} myCount={0} weakest={[]} />
         <p className="rounded-lg border border-line bg-card p-3 text-sm">
           Your team is empty. Set up your league on the{' '}
-          <a href={href('/league/')} className="font-medium text-accent underline-offset-4 hover:underline">
+          <a href={href('/league/')} className="font-medium text-accent underline-offset-4 underline">
             League page
           </a>
           : import it from Yahoo, paste each roster, or draft there pick by pick. This page then shows your week, your categories against the league,
@@ -592,7 +592,7 @@ export default function MyTeam() {
   const left = addsWeek?.left ?? null;
   const name = (id: string) => byId.get(id)?.full_name ?? id;
   const link = (id: string) => (
-    <a href={href(`/p/${league}/${id}/`)} className="underline-offset-4 hover:underline">
+    <a href={href(`/p/${league}/${id}/`)} className="underline-offset-4 underline">
       {name(id)}
     </a>
   );
