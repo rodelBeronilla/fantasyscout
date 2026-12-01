@@ -5188,3 +5188,48 @@ test('on a phone the Season view keeps its arrows inside the table: the page doe
   await expect(card.getByTestId('weeks-missing')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE);
 });
+
+test('the week by week shows a row of empty cells as a missing week, never 0-0, and a missing category without a wrong opponent count (#1105)', async ({ page }) => {
+  // an invented eight-team league, week 2: Bench Mob has an empty row, The Late Scratches has no field goal percentage
+  const t = (pts: number, fg = true) => ({
+    totals: { z_points: pts, z_rebounds_total: 200, z_assists: 100, z_steals: 30, z_blocks: 20, z_three_pointers_made: 50, z_turnovers: 60 },
+    shots: fg ? { z_field_goal_pct: [200, 420], z_free_throw_pct: [90, 120] } : { z_free_throw_pct: [90, 120] },
+  });
+  const empty = { totals: {}, shots: {} };
+  const ps = [800, 700, 600, 500, 400, 300, 200, 100];
+  const weeks = [
+    { week: 1, final: true, teams: ps.map((p) => t(p)) },
+    { week: 2, final: true, teams: ps.map((p, i) => (i === 4 ? empty : t(p, i !== 1))) },
+  ];
+  const names = ['Corner Threes', 'The Late Scratches', 'Glass Cleaners', 'Fast Breakers', 'Bench Mob', 'Pick and Roll', 'Zone Busters', 'Second Unit'];
+  const none = names.map(() => []);
+  const copy = {
+    version: 10, teams: 8, rosterSpots: 13, scoring: 'cats9', format: 'h2h', punts: [], names,
+    rosters: none, mine: 0, il: [], drafting: false, picks: [], opponent: null,
+    source: { host: 'yahoo', leagueId: '99', syncedAt: Date.now() - 60_000, rosters: none, changes: null, weeks },
+  };
+  await page.addInitScript((stored) => localStorage.setItem('fantasyscout:league:nba', stored), JSON.stringify(copy));
+  await page.goto('/league/?league=nba');
+  const card = page.getByTestId('league-weeks');
+  const rows = card.getByTestId('weeks-row');
+  await expect(rows).toHaveCount(8);
+  await card.getByRole('button', { name: 'Wk 2' }).click();
+  await expect(rows.filter({ hasText: 'Bench Mob' }).locator('td').first()).toHaveText('–');
+  await expect(card).not.toContainText('0-0');
+  const lines = card.getByTestId('weeks-missing');
+  await expect(lines.nth(0)).toContainText('Yahoo gave no totals for Bench Mob in week 2');
+  await expect(lines.nth(1)).toContainText('Yahoo gave no FG% for The Late Scratches in week 2');
+  await expect(lines.nth(1)).not.toContainText('opponents');
+  // the focus ring (2px outline, 2px offset) fits inside the scrolling group of week buttons
+  const button = card.getByRole('button', { name: 'Wk 1' });
+  await button.focus();
+  const room = await button.evaluate((el) => {
+    const group = el.parentElement!;
+    const b = el.getBoundingClientRect();
+    const g = group.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(group).paddingTop);
+    return { top: b.top - g.top, pad };
+  });
+  expect(room.pad).toBeGreaterThanOrEqual(4);
+  expect(room.top).toBeGreaterThanOrEqual(4);
+});

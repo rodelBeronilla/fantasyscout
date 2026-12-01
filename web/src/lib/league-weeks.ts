@@ -91,6 +91,8 @@ export interface SeasonRow {
 
 /** How many of the latest finished weeks the trend reads. */
 const RECENT_WEEKS = 3; // def: the last three finished weeks
+/** The fewest finished weeks of a team's ranks on each side of a trend. */
+const MIN_WEEKS_A_SIDE = 2; // def: two finished weeks each side
 /** The trend's edge, half a rank, as a fraction: ranks are whole numbers, so the comparison stays in integers. */
 const EDGE_DENOMINATOR = 2; // def: half a rank
 
@@ -121,7 +123,8 @@ export function seasonTable(weeks: readonly LeagueWeek[], teams: number, cats: r
       const lastRanks = known(recent.map((t) => t[team]?.ranks[c]));
       const all = mean(allRanks);
       const last = mean(lastRanks);
-      const reads = all !== null && last !== null && tables.length > RECENT_WEEKS;
+      // an arrow needs two weeks of this team's ranks on each side of the comparison
+      const reads = all !== null && last !== null && tables.length > RECENT_WEEKS && allRanks.length >= MIN_WEEKS_A_SIDE && lastRanks.length >= MIN_WEEKS_A_SIDE;
       average[c] = all;
       trend[c] = reads ? last - all : null;
       move[c] = reads ? moveOf(allRanks, lastRanks) : null;
@@ -133,17 +136,35 @@ export function seasonTable(weeks: readonly LeagueWeek[], teams: number, cats: r
       },
       { won: 0, lost: 0, tied: 0 },
     );
-    return { team, average, trend, move, allPlay, weeks: finished.filter((w) => w.teams[team]).length };
+    return { team, average, trend, move, allPlay, weeks: tables.filter((t) => t[team] && hasValues(t[team]!)).length };
   });
 }
 
-/** The teams Yahoo gave no totals for, each with the weeks it is missing from (#1064). */
-export function missingWeeks(weeks: readonly LeagueWeek[], teams: number): { team: number; weeks: number[] }[] {
-  return Array.from({ length: teams }, (_, team) => ({ team, weeks: weeks.filter((w) => !w.teams[team]).map((w) => w.week) })).filter((m) => m.weeks.length > 0);
+/** A row has at least one total: a team with a score object but only empty cells has none. */
+const hasValues = (row: WeekRow) => Object.values(row.values).some((v) => v !== null && v !== undefined);
+
+/** The teams Yahoo gave no totals for (no score, or a row of empty cells), each with the weeks it is missing from (#1064). */
+export function missingWeeks(weeks: readonly LeagueWeek[], teams: number, cats: readonly string[] = CATEGORIES): { team: number; weeks: number[] }[] {
+  const tables = weeks.map((w) => weekTable(w, cats));
+  return Array.from({ length: teams }, (_, team) => ({ team, weeks: weeks.filter((w, i) => !w.teams[team] || !tables[i]![team] || !hasValues(tables[i]![team]!)).map((w) => w.week) })).filter((m) => m.weeks.length > 0);
+}
+
+/** The teams that have some totals in a week but not every category, each with the categories missing (they shrink the others' all-play). */
+export function partialWeeks(weeks: readonly LeagueWeek[], teams: number, cats: readonly string[] = CATEGORIES): { team: number; week: number; cats: string[] }[] {
+  return weeks.flatMap((w) => {
+    const table = weekTable(w, cats);
+    return Array.from({ length: teams }, (_, team) => {
+      const row = table[team];
+      if (!row || !hasValues(row)) return null;
+      const gone = cats.filter((c) => row.values[c] === null || row.values[c] === undefined);
+      return gone.length ? { team, week: w.week, cats: gone } : null;
+    }).filter((x): x is { team: number; week: number; cats: string[] } => x !== null);
+  });
 }
 
 /** A category's total as the table shows it: a percentage to a tenth, a count whole. */
 export function showTotal(cat: string, v: number | null): string {
   if (v === null) return '–';
-  return isRatio(cat) ? `${(v * 100).toFixed(1)}%` : String(Math.round(v));
+  // half up on the tenth of a percent, as Yahoo's three decimals round: 246 of 480 is 51.3%, not 51.2% (the float is 0.51249…)
+  return isRatio(cat) ? `${(Math.round(v * 1000 + 1e-7) / 10).toFixed(1)}%` : String(Math.round(v));
 }
