@@ -3,22 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, normalize } from './fantasy-league';
 import nbaBoard from '../../tests/fixtures/data/builds/fixture/board/nba.json';
 import wnbaBoard from '../../tests/fixtures/data/builds/fixture/board/wnba.json';
-import { applyYahooImport, parseYahooHash, rosterName, teamPageNames, yahooHashVersion } from './yahoo-bookmarklet';
+import { applyYahooImport, parseYahooHash, rosterName, captionName, standInNote, teamPageNames, yahooHashVersion } from './yahoo-bookmarklet';
 
 const hash = (payload: unknown) => `#yahoo=${encodeURIComponent(JSON.stringify(payload))}`;
 
 describe('the Yahoo import', () => {
-  it('reads a version 4 payload and nothing else; an older bookmark is told apart by its version (#1018)', () => {
+  it('reads a version 5 payload and nothing else; an older bookmark is told apart by its version (#1018)', () => {
     expect(parseYahooHash('')).toBeNull();
     expect(parseYahooHash('#yahoo=not-json')).toBeNull();
-    expect(parseYahooHash(hash({ v: 4, teams: [] }))).toBeNull();
-    for (const v of [1, 2, 3, 5]) expect(parseYahooHash(hash({ v, teams: [{ id: 1, players: [{ name: 'A One' }] }] }))).toBeNull();
+    expect(parseYahooHash(hash({ v: 5, teams: [] }))).toBeNull();
+    for (const v of [1, 2, 3, 4, 6]) expect(parseYahooHash(hash({ v, teams: [{ id: 1, players: [{ name: 'A One' }] }] }))).toBeNull();
     expect(yahooHashVersion('')).toBeNull();
     expect(yahooHashVersion(hash({ v: 3, teams: [] }))).toBe(3);
     expect(yahooHashVersion('#yahoo=not-json')).toBe(0);
-    const v4 = parseYahooHash(
+    const v5 = parseYahooHash(
       hash({
-        v: 4,
+        v: 5,
         leagueId: 'L1',
         mine: 3,
         teams: [{ id: 3, name: 'Hoops', players: [{ name: 'C Three', il: 1, slot: 'il' }, { name: 'D Four', slot: 'Util' }, { nope: true }] }, 'junk'],
@@ -26,9 +26,9 @@ describe('the Yahoo import', () => {
         settings: { rows: [['Max Acquisitions per Week', '4'], ['bad']] },
       }),
     );
-    expect(v4).toMatchObject({ v: 4, leagueId: 'L1', mine: 3, rejected: [{ name: 'E Five', reason: 'not in a roster row with a slot' }] });
-    expect(v4?.teams).toEqual([{ id: 3, name: 'Hoops', players: [{ name: 'C Three', il: true, slot: 'IL' }, { name: 'D Four', il: false, slot: 'UTIL' }] }]);
-    expect(v4?.settings?.rows).toEqual([['Max Acquisitions per Week', '4']]);
+    expect(v5).toMatchObject({ v: 5, leagueId: 'L1', mine: 3, rejected: [{ name: 'E Five', reason: 'not in a roster row with a slot' }] });
+    expect(v5?.teams).toEqual([{ id: 3, name: 'Hoops', players: [{ name: 'C Three', il: true, slot: 'IL' }, { name: 'D Four', il: false, slot: 'UTIL' }] }]);
+    expect(v5?.settings?.rows).toEqual([['Max Acquisitions per Week', '4']]);
   });
 
   it('reads every board name as a name, and a name holding an action word too (#1018)', () => {
@@ -53,7 +53,7 @@ describe('the Yahoo import', () => {
     ];
     const payload = parseYahooHash(
       hash({
-        v: 4,
+        v: 5,
         leagueId: 'L',
         mine: 20,
         teams: [
@@ -74,6 +74,39 @@ describe('the Yahoo import', () => {
     expect(result.setup.il).toEqual(['2']);
     expect(result.setup.mine).toBe(1);
     expect(result.setup.drafting).toBe(false);
+  });
+});
+
+describe('a stand-in team name (#1101)', () => {
+  const players = [{ player_id: '1', full_name: 'A One' }];
+  const teams = [
+    { id: 1, name: 'Team 1', standIn: true, players: [{ name: 'A One' }] },
+    { id: 5, name: 'Team 1', players: [] },
+    { id: 7, name: 'Team 7', standIn: true, players: [] },
+    { id: 8, players: [] },
+  ];
+  it('is flagged, never equals a real name, and is said in one line', () => {
+    const payload = parseYahooHash(hash({ v: 5, leagueId: 'L', mine: 1, teams }))!;
+    expect(payload.teams.map((t) => [t.name, !!t.standIn])).toEqual([['Team 1 (stand-in)', true], ['Team 1', false], ['Team 7', true], ['Team 8', true]]);
+    const result = applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), payload, players, 1);
+    expect(result.standIns).toEqual(['Team 1 (stand-in)', 'Team 7', 'Team 8']);
+    expect(standInNote(result.standIns)).toBe(
+      "3 teams were not named by Yahoo's pages for certain, so they are called Team 1 (stand-in), Team 7, Team 8; rename them here, or add the bookmark again and run it on the Starting Rosters page.",
+    );
+    expect(standInNote(['Team 7'])).toMatch(/^One team was not named/);
+  });
+  it('says nothing when every team is named', () => {
+    const payload = parseYahooHash(hash({ v: 5, leagueId: 'L', mine: 1, teams: [{ id: 1, name: 'Hoops', players: [] }] }))!;
+    expect(applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), payload, players, 1).standIns).toEqual([]);
+    expect(standInNote([])).toBe('');
+  });
+  it('reads the team name from a roster caption alone', () => {
+    expect(captionName("Rim Reapers's Players roster for 2026-11-30.")).toBe('Rim Reapers');
+    expect(captionName('Rim Reapers’ Players roster for 2026-11-30')).toBe('Rim Reapers');
+    expect(captionName(" Rim  Reapers's  Players roster for 2026-11-30. ")).toBe('Rim Reapers');
+    expect(captionName('Players roster for 2026-11-30.')).toBe('');
+    expect(captionName('Season stats')).toBe('');
+    expect(teamPageNames('', [{ title: '', said: [captionName("Rim Reapers's Players roster for 2026-11-30.")] }], [])).toEqual(['Rim Reapers']);
   });
 });
 
