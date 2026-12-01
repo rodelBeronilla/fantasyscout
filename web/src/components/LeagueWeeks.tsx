@@ -57,7 +57,7 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
       });
   const partialLines = partial.map(
     (p) =>
-      `Yahoo gave no ${inWords(p.cats.map((c) => CATEGORY_LABELS[c] ?? c))} for ${name(p.team)} in week ${p.week}, so ${p.cats.length === 1 ? 'that category has' : 'those categories have'} no rank for it and the other teams' all-play in ${p.cats.length === 1 ? 'it' : 'them'} counts ${setup.teams - 2} opponents, not ${setup.teams - 1}.`,
+      `Yahoo gave no ${inWords(p.cats.map((c) => CATEGORY_LABELS[c] ?? c))} for ${name(p.team)} in week ${p.week}, so ${p.cats.length === 1 ? 'that category has' : 'those categories have'} no rank for it and the other teams' all-play in ${p.cats.length === 1 ? 'it' : 'them'} has no result against it.`,
   );
   const [top, bottom] = [`1 or 2`, `${setup.teams - 1} or ${setup.teams}`];
   const key =
