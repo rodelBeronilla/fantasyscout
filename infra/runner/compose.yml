@@ -172,7 +172,7 @@ services:
   # and Cloudflare's edge on the proxy's way out; it is started only with the `live` profile and
   # the tunnel's token (README, "Live answers").
   ai-tunnel:
-    image: cloudflare/cloudflared@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     container_name: fantasyscout-ai-tunnel
     profiles: [live]
     restart: unless-stopped
