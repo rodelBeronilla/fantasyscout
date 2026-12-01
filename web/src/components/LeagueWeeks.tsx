@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 
 import { CATEGORIES, CATEGORY_LABELS } from '../lib/format';
 import type { LeagueSetup } from '../lib/fantasy-league';
-import { type LeagueWeek, missingWeeks, seasonTable, showTotal, weekTable } from '../lib/league-weeks';
+import { type LeagueWeek, missingWeeks, partialWeeks, seasonTable, showTotal, weekTable } from '../lib/league-weeks';
 
 const record = (r: { won: number; lost: number; tied: number }) => `${r.won}-${r.lost}${r.tied ? `-${r.tied}` : ''}`;
 const share = (r: { won: number; lost: number; tied: number }) => {
@@ -40,7 +40,9 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
   );
   const finished = sorted.filter((w) => w.final).length;
   // the teams with no totals in the week shown, or in a finished week for the season (#1064)
-  const gaps = missingWeeks(week ? [week] : sorted.filter((w) => w.final), setup.teams);
+  const shown = week ? [week] : sorted.filter((w) => w.final);
+  const gaps = missingWeeks(shown, setup.teams, cats);
+  const partial = partialWeeks(shown, setup.teams, cats);
   const gapLines = week
     ? gaps.length
       ? [
@@ -53,6 +55,10 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
         const its = left ? `its averages and all-play are over ${left} finished ${left === 1 ? 'week' : 'weeks'}, not ${finished}` : 'it has no averages or all-play yet';
         return `Yahoo gave no totals for ${name(g.team)} in ${g.weeks.length === 1 ? 'week' : 'weeks'} ${inWords(g.weeks)}: ${its}, and the other teams' all-play has no results against it in ${those}.`;
       });
+  const partialLines = partial.map(
+    (p) =>
+      `Yahoo gave no ${inWords(p.cats.map((c) => CATEGORY_LABELS[c] ?? c))} for ${name(p.team)} in week ${p.week}, so ${p.cats.length === 1 ? 'that category has' : 'those categories have'} no rank for it and the other teams' all-play in ${p.cats.length === 1 ? 'it' : 'them'} counts ${setup.teams - 2} opponents, not ${setup.teams - 1}.`,
+  );
   const [top, bottom] = [`1 or 2`, `${setup.teams - 1} or ${setup.teams}`];
   const key =
     chosen === 'season'
@@ -74,7 +80,7 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
       <p className="mt-1 text-xs text-muted" data-testid="weeks-key">
         {key}
       </p>
-      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Week shown">
+      <div className="mt-1 -mx-1 flex gap-1.5 overflow-x-auto p-1" role="group" aria-label="Week shown">
         <button type="button" aria-pressed={chosen === 'season'} className={pill(chosen === 'season')} onClick={() => setChosen('season')}>
           Season
         </button>
@@ -88,7 +94,7 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
         ))}
       </div>
       {week && !week.final && <p className="mt-1 text-xs text-muted">* Week {week.week} is still being played: its totals are the score so far.</p>}
-      {gapLines.map((line) => (
+      {[...gapLines, ...partialLines].map((line) => (
         <p key={line} className="mt-1 text-xs text-muted" data-testid="weeks-missing">
           {line}
         </p>
@@ -124,7 +130,7 @@ export function LeagueWeeks({ setup, weeks }: { setup: LeagueSetup; weeks: Leagu
                       <span className="block truncate">{name(r.team)}</span>
                       {r.team === setup.mine && <span className="block text-[11px] leading-tight font-normal text-muted">you</span>}
                     </th>
-                    <td className={`${cell} whitespace-nowrap`}>{week?.teams[r.team] ? record(r.allPlay) : '–'}</td>
+                    <td className={`${cell} whitespace-nowrap`}>{Object.values(r.values).some((v) => v !== null) ? record(r.allPlay) : '–'}</td>
                     {cats.map((c) => (
                       <td key={c} className={`${cell} rounded ${tone(r.ranks[c] ?? null, setup.teams)}`} data-cat={c}>
                         <span className="block text-base leading-tight">{r.ranks[c] ?? '–'}</span>

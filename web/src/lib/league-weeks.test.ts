@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type LeagueWeek, missingWeeks, rank, seasonTable, showTotal, weekTable } from './league-weeks';
+import { type LeagueWeek, missingWeeks, partialWeeks, rank, seasonTable, showTotal, weekTable } from './league-weeks';
 import type { ScoreSoFar } from './matchup';
 
 const CATS = ['z_points', 'z_turnovers', 'z_field_goal_pct'];
@@ -80,5 +80,34 @@ describe('the league, week by week (#1054)', () => {
     const season = seasonTable(weeks, 8, CATS);
     expect(season[4]!.weeks).toBe(1);
     expect(season[0]!.weeks).toBe(2);
+  });
+
+  it('a trend arrow needs two finished weeks of the team on each side; a lone recent week draws none', () => {
+    const others = [700, 600, 500, 400, 300, 200, 100];
+    // team 0 is in weeks 1-4 at rank 1, then absent in 5 and 6 except... only week 6 and 4 present among the last three
+    const row = (p: number | null) => (p === null ? null : team(p, 50, 200, 400));
+    const mk = (week: number, first: number | null): LeagueWeek => ({ week, final: true, teams: [row(first), ...others.map((p) => row(p))] });
+    const lone = [mk(1, 100), mk(2, 100), mk(3, 100), mk(4, null), mk(5, null), mk(6, 800)];
+    expect(seasonTable(lone, 8, ['z_points'])[0]!.move['z_points']).toBeNull();
+    const two = [mk(1, 100), mk(2, 100), mk(3, 100), mk(4, null), mk(5, 800), mk(6, 800)];
+    expect(seasonTable(two, 8, ['z_points'])[0]!.move['z_points']).toBe('rising');
+  });
+
+  it('a row of empty cells is a missing week, never 0-0; a team missing one category is named and the others play fewer', () => {
+    const empty = { totals: {}, shots: {} } as ScoreSoFar;
+    const weeks: LeagueWeek[] = [
+      { week: 1, final: true, teams: [team(500, 60, 200, 400), empty, team(450, 50, 180, 400)] },
+      { week: 2, final: true, teams: [team(500, 60, 200, 400), { totals: { z_points: 10 }, shots: {} }, team(450, 50, 180, 400)] },
+    ];
+    expect(missingWeeks(weeks, 3, CATS)).toEqual([{ team: 1, weeks: [1] }]);
+    expect(partialWeeks(weeks, 3, CATS)).toEqual([{ team: 1, week: 2, cats: ['z_turnovers', 'z_field_goal_pct'] }]);
+    expect(seasonTable(weeks, 3, CATS)[1]!.weeks).toBe(1);
+    const rows = weekTable(weeks[1]!, CATS);
+    expect(rows[0]!.allPlay.won + rows[0]!.allPlay.lost + rows[0]!.allPlay.tied).toBe(2 + 1 + 1);
+  });
+
+  it('a percentage rounds half up to the tenth: 246 of 480 is 51.3%', () => {
+    expect(showTotal('z_field_goal_pct', 246 / 480)).toBe('51.3%');
+    expect(showTotal('z_field_goal_pct', 0.5)).toBe('50.0%');
   });
 });
