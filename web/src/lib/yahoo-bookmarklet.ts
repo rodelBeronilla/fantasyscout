@@ -619,7 +619,7 @@ export function applyYahooImport(
         // the manager's roster at the week's first import, for the adds made since (#1022)
         week: weekStart(setup.source, payload.leagueId, mondayOf(easternDate(new Date(now))), next.rosters[next.mine] ?? []),
         // Yahoo's own count of the week's adds at this import, with the roster it counted (#1028)
-        ...(addsUsed ? { addsUsed: { monday: mondayOf(easternDate(new Date(now))), used: addsUsed.used, roster: [...(next.rosters[next.mine] ?? [])] } } : {}),
+        ...(addsUsed ? { addsUsed: { monday: mondayOf(easternDate(new Date(now))), used: addsUsed.used, limit: addsUsed.limit, at: now, roster: [...(next.rosters[next.mine] ?? [])] } } : {}),
         // every week's matchup totals, and the page this import stopped at (#1049)
         ...(weeks.length ? { weeks } : {}),
         // with the asked team's name, for the League page's line (#1063)

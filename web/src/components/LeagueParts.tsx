@@ -717,6 +717,12 @@ function TodayCalls({
           )}
         </p>
       )}
+      {/* a day with no open slot still says the week's adds, with no stream wording */}
+      {verdict.open.length === 0 && adds && (
+        <p className="text-muted" data-testid="today-adds-left">
+          {addsWeekLine(adds)}
+        </p>
+      )}
     </div>
   );
 }

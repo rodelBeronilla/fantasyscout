@@ -205,7 +205,7 @@ describe("the adds used this week, from the manager's team page (#1028)", () => 
     const payload = parseYahooHash(hash({ ...v3, adds: 'You have used 3 of your 4 player adds for this week.' }))!;
     expect(payload.adds).toContain('used 3 of your 4');
     const { setup } = applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), payload, players, NOV_8);
-    expect(setup.source?.addsUsed).toEqual({ monday: '2026-11-02', used: 3, roster: setup.rosters[setup.mine] });
+    expect(setup.source?.addsUsed).toEqual({ monday: '2026-11-02', used: 3, limit: 4, at: expect.any(Number), roster: setup.rosters[setup.mine] });
     // a payload without the line keeps no count
     expect(applyYahooImport(normalize({ teams: 4 }, DEFAULT_SETTINGS.nba), parseYahooHash(hash(v3))!, players, NOV_8).setup.source?.addsUsed).toBeUndefined();
   });

@@ -138,7 +138,7 @@ export interface LeagueSource {
   /** The manager's roster at the first import of the fantasy week (its Monday), for the adds made since (#1022). */
   week?: { monday: string; roster: string[] };
   /** Yahoo's count of the week's adds used, read from the manager's team page at an import, and the roster it counted (#1028). */
-  addsUsed?: { monday: string; used: number; roster: string[] };
+  addsUsed?: { monday: string; used: number; roster: string[]; /** the limit in Yahoo's sentence (#1157) */ limit?: number; /** when the count was read (ms since the epoch) */ at?: number };
   /** The trade deadline, the trade review and the playoff tie-breaker as the host words them (#1025). */
   rules?: { tradeDeadline?: string; tradeReview?: string; tieBreaker?: string };
   /** Every week's matchup totals the Yahoo import holds (#1049), by week: finished weeks kept across imports of the league. */
@@ -341,7 +341,7 @@ function cleanSource(raw: unknown): LeagueSource | undefined {
     ...(cleanRules(s.rules) ? { rules: cleanRules(s.rules) } : {}),
     // Yahoo's count of the week's adds at an import (#1028)
     ...(s.addsUsed && typeof s.addsUsed === 'object' && isDay((s.addsUsed as { monday?: unknown }).monday) && Number.isInteger((s.addsUsed as { used?: unknown }).used) && isIds((s.addsUsed as { roster?: unknown }).roster)
-      ? { addsUsed: { monday: (s.addsUsed as { monday: string }).monday, used: Math.max(0, (s.addsUsed as { used: number }).used), roster: (s.addsUsed as { roster: string[] }).roster } }
+      ? { addsUsed: { monday: (s.addsUsed as { monday: string }).monday, used: Math.max(0, (s.addsUsed as { used: number }).used), roster: (s.addsUsed as { roster: string[] }).roster, ...(Number.isInteger((s.addsUsed as { limit?: unknown }).limit) && (s.addsUsed as { limit: number }).limit >= 0 ? { limit: (s.addsUsed as { limit: number }).limit } : {}), ...(Number.isFinite((s.addsUsed as { at?: unknown }).at) ? { at: (s.addsUsed as { at: number }).at } : {}) } }
       : {}),
     // every week's matchup totals and the page an import stopped at (#1049)
     ...(weeks ? { weeks } : {}),
