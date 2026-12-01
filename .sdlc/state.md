@@ -99,6 +99,7 @@ The redesign epic (#936) and the methodology epic (#751) still hold the longer l
 ## Waiting on the owner
 
 - **Bringing the warehouse back** (#1043, #1044): start or recreate it in the Databricks workspace and set `DATABRICKS_WAREHOUSE_ID`, or say an agent may.
+- **The signed-in Yahoo team page check** (#1110, last line of its bar): at his next hand-off, and only if he asks, check on his own signed-in team pages that the bookmark names each team (a second team-name element would make every team "Team N"), and write the result on #1110. The issue stays open until then.
 - **The removals of 2026-11-08 against the owner preview** (#868, #887, #896, #903): remove as decided (recommended), or keep them for his preview.
 - **The "too close" label on the matchup card** (#902): no replay can fit a definition. Retire it and show each category's projected edge (recommended), or name a band.
 - **RSS feeds whose terms bar AI use** (#924): the issue says he extended the ESPN exception; the Sources decision below says no terms restriction is worked around. Recommended: close as not planned.
