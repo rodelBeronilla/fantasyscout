@@ -382,10 +382,39 @@ describe("every week's matchup totals, from the week pages (#1049)", () => {
     const kept = normalize(JSON.parse(JSON.stringify(setup)) as typeof setup, DEFAULT_SETTINGS.nba);
     expect(kept.source?.weeks?.map((w) => [w.week, w.left ?? null])).toEqual([
       [19, null],
-      [20, [0, 3]],
-      [21, [3]],
+      [20, [1, 4]],
+      [21, [4]],
     ]);
     expect(kept.source?.weeks?.[1]?.teams.map((t) => (t ? 'read' : null))).toEqual([null, 'read', 'read', null]);
-    expect(weeksLines(kept.source!, kept.names).left).toBe("Yahoo's matchup page showed other matchups and not the team asked for, so these have no totals: Dunk Dynasty and Fourth Quarter in week 20; Fourth Quarter in week 21.");
+    expect(weeksLines(kept.source!, kept.names).left).toBe("Yahoo's matchup page showed other matchups and not the team asked for, so these have no totals: Dunk Dynasty and Fourth Quarter in week 20; Fourth Quarter in week 21. Run the bookmark again later: it asks again, and a finished week is kept once two reads agree.");
+    // by id, not by place: the same stored weeks name the same teams when the league's teams are in another order
+    const swapped = { ...kept.source!, teamIds: [4, 3, 2, 1] };
+    expect(weeksLines(swapped, ['Fourth Quarter', 'Triple Doubles', 'Rim Reapers', 'Dunk Dynasty']).left).toContain('Dunk Dynasty and Fourth Quarter in week 20; Fourth Quarter in week 21.');
+  });
+
+  it('the stop line says what happened: no answer, an error page, another week, or this week without the team (#1119)', () => {
+    const w = (week: number, final: boolean) => ({ week, final, teams: [] });
+    const page = 'matchup?week=2&mid1=1';
+    const line = (stop: object, weeks = [w(1, true)]) => weeksLines({ weeks, weeksStop: { week: 2, page, team: 'Dunk Dynasty', ...stop } }).stop;
+    expect(line({})).toBe('Yahoo did not answer the matchup page for week 2 (Dunk Dynasty), so that week and the ones after it were not read; run the bookmark again later.');
+    expect(line({ why: 'error-page' })).toBe('Yahoo answered the matchup page for week 2 (Dunk Dynasty) with an error page, not a matchup page, so that week and the ones after it were not read; run the bookmark again later.');
+    expect(line({ why: 'unread-table' })).toBe("Yahoo answered the matchup page for week 2 (Dunk Dynasty) with that week's matchup page, but its table did not show the two teams of a matchup, so that week and the ones after it were not read; run the bookmark again later.");
+    expect(line({ why: 'other-week', shown: 5 })).toBe('Yahoo answered the matchup page for week 2 (Dunk Dynasty) with the page for week 5, which is not kept as week 2, so that week and the ones after it were not read; run the bookmark again later.');
+    expect(line({ why: 'not-shown-no-settings' })).toContain("Yahoo's settings page did not answer either, so the playoff weeks were not known");
+    expect(line({ why: 'not-shown' })).not.toContain('settings page');
+    // the reason survives the payload and the stored league; an other-week stop without the week it showed is not one
+    const stop = { week: 2, page, why: 'other-week', shown: 5 };
+    expect(parseYahooHash(hash({ ...v3, weeksStop: stop }))!.weeksStop).toEqual(stop);
+    expect(parseYahooHash(hash({ ...v3, weeksStop: { ...stop, shown: 'x' } }))!.weeksStop).toEqual({ week: 2, page });
+    const kept = normalize(JSON.parse(JSON.stringify(applyYahooImport(fresh, run([week(1, true)], { weeksStop: stop }), players, NOV_8).setup)), DEFAULT_SETTINGS.nba).source!;
+    expect(kept.weeksStop).toMatchObject(stop);
+  });
+
+  it('a stop at a week the import before had read does not contradict the read line (#1119)', () => {
+    const w = (week: number, final: boolean) => ({ week, final, teams: [] });
+    const lines = weeksLines({ weeks: [w(1, true), w(2, true), w(3, true)], weeksStop: { week: 3, page: 'matchup?week=3&mid1=1', team: 'Dunk Dynasty', why: 'error-page' } });
+    expect(lines.read).toBe("Every matchup's category totals from Yahoo: weeks 1–3 final.");
+    expect(lines.stop).toContain('were not read this time (week 3 above is from the import before)');
+    expect(weeksLines({ weeks: [w(1, true), w(2, true), w(3, true), w(4, false)], weeksStop: { week: 3, page: 'matchup?week=3&mid1=1', team: 'A' } }).stop).toContain('(weeks 3–4 above are from the import before)');
   });
 });
