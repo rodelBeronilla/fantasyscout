@@ -55,7 +55,7 @@ const players = [
   { player_id: '4', full_name: 'D Four' },
 ];
 const v3 = {
-  v: 4,
+  v: 5,
   leagueId: '12345',
   mine: 2,
   teams: [
@@ -282,7 +282,7 @@ describe("every week's matchup totals, from the week pages (#1049)", () => {
       expect(parseYahooHash(hash({ ...v3, weeksStop: { week: 3, page } }))!.weeksStop).toBeUndefined();
     }
     // a bookmark from before the weeks still imports
-    expect(parseYahooHash(hash(v3))).toMatchObject({ v: 4, leagueId: '12345' });
+    expect(parseYahooHash(hash(v3))).toMatchObject({ v: 5, leagueId: '12345' });
     expect(parseYahooHash(hash(v3))!.weeks).toBeUndefined();
   });
 

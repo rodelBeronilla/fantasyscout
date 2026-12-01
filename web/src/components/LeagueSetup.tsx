@@ -10,7 +10,7 @@ import { CATEGORIES, fmt } from '../lib/format';
 import { currentLeague, LEAGUE_LABEL } from '../lib/league';
 import { assign, categoryWeights, DEFAULT_SETTINGS, draftPick, type LeagueSetup as Setup, matchNames, normalize, onTheClock, owners, toggleIl, undoPick, useLeague, weightedSum, rosterCount, rosterCountText } from '../lib/fantasy-league';
 import { categoryValues, marketPriorShift, pointValues, scaleValue } from '../lib/league-value';
-import { applyYahooImport, parseYahooHash, YAHOO_OUTDATED, YAHOO_PAYLOAD_VERSION, yahooHashVersion, type YahooRejected } from '../lib/yahoo-bookmarklet';
+import { applyYahooImport, parseYahooHash, YAHOO_OUTDATED, standInNote, YAHOO_PAYLOAD_VERSION, yahooHashVersion, type YahooRejected } from '../lib/yahoo-bookmarklet';
 import { chooseMine } from '../lib/league-sync';
 import { logImport } from '../lib/owner-log';
 import { href } from '../lib/site';
@@ -131,7 +131,8 @@ export default function LeagueSetup({ mode = 'setup' }: { mode?: 'setup' | 'draf
       `Imported ${payload.teams.length} teams from Yahoo: ${result.matched} players matched` +
         (result.il ? `, ${result.il} on the IL` : '') +
         (result.unmatched.length ? `; not found: ${result.unmatched.join(', ')}` : '') +
-        '.',
+        '.' +
+        (result.standIns.length ? ' ' + standInNote(result.standIns) : ''),
     );
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     // runs once, when the board arrives

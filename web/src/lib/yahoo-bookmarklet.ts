@@ -26,16 +26,18 @@ export interface YahooRejected {
 }
 
 /** The bookmark's version: an older one is asked to be added again (#1018). */
-export const YAHOO_PAYLOAD_VERSION = 4;
+export const YAHOO_PAYLOAD_VERSION = 5;
 
 interface YahooTeam {
   id: number;
   name: string;
+  /** True when the name is "Team N" because the bookmark could not name the team for certain (#1101). */
+  standIn?: boolean;
   players: YahooPlayer[];
 }
 
 export interface YahooPayload extends YahooPages {
-  v: 4;
+  v: 5;
   leagueId: string;
   /** Yahoo's id of the manager's team, where the page said which one that is. */
   mine: number | null;
@@ -53,6 +55,15 @@ export interface YahooPayload extends YahooPages {
 export function rosterName(text: string): boolean {
   const t = text.replace(/\s+/g, ' ').trim();
   return t.length > 1 && t.length < 60 && /\p{L}/u.test(t) && !/^(add|drop|trade|notes?|news|compare|stats|watch(list)?)$/i.test(t);
+}
+
+/**
+ * The team name a roster's caption says ("Name's Players roster for <date>."), or '' when the text
+ * is not that caption. Self-contained: the bookmarklet carries it as written.
+ */
+export function captionName(text: string): string {
+  const m = text.replace(/\s+/g, ' ').trim().match(/^(.+?)['’]s? Players roster for \d{4}-\d\d-\d\d\.?$/);
+  return m && m[1] ? m[1] : '';
 }
 
 /**
@@ -90,7 +101,7 @@ export function teamPageNames(homeTitle: string, pages: { title: string; said: s
  * Util, BN, IL...): player links elsewhere on a page (news, research, suggested pickups) are not
  * the roster (#515).
  */
-function collectYahooLeague(target: string, isName: (text: string) => boolean, capture: boolean, pageNames: typeof teamPageNames): void {
+function collectYahooLeague(target: string, isName: (text: string) => boolean, capture: boolean, pageNames: typeof teamPageNames, captionOf: typeof captionName): void {
   const doc = document;
   const anchors = Array.from(doc.querySelectorAll('a[href]')) as HTMLAnchorElement[];
   const hrefOf = (a: Element) => a.getAttribute('href') || '';
@@ -216,8 +227,8 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
                 return textOf(c);
               });
               for (const c of Array.from(page.querySelectorAll('caption'))) {
-                const m = textOf(c).match(/^(.+?)['’]s? Players roster for \d{4}-\d\d-\d\d\.?$/);
-                if (m && m[1]) said.push(m[1]);
+                const n = captionOf(textOf(c));
+                if (n) said.push(n);
               }
               fromPages.set(t, { title: page.title, said });
             }
@@ -232,7 +243,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
         if (!names.size && misses >= 2) break;
         continue;
       }
-      teams.push({ id: t, name: name || 'Team ' + t, players });
+      teams.push({ id: t, name: name || 'Team ' + t, ...(name ? {} : { standIn: true }), players });
     }
     if (!teams.length) {
       alert('No rosters were found. Open your league’s Starting Rosters page on Yahoo (League, then Starting Rosters) and run the bookmark there.');
@@ -268,7 +279,10 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       named.map((x) => fromPages.get(x.id)!),
       teams.filter((x) => !fromPages.has(x.id)).map((x) => x.name),
     );
-    named.forEach((x, i) => (x.name = settled[i] || 'Team ' + x.id));
+    named.forEach((x, i) => {
+      x.name = settled[i] || 'Team ' + x.id;
+      if (settled[i]) delete x.standIn;
+    });
     for (const table of home ? Array.from(home.querySelectorAll('table')) : []) {
       const head = headOf(table);
       const at = head ? cellsOf(head).findIndex((c) => /^W-L-T$/i.test(c)) : -1;
@@ -418,7 +432,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       .filter((r) => !taken.has(r.name))
       .slice(0, 100);
     const payload: YahooPayload = {
-      v: 4,
+      v: 5,
       leagueId,
       mine,
       teams,
@@ -451,7 +465,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
  * also saves the Yahoo pages it read as one file on the device before the import (#1030).
  */
 export function yahooBookmarklet(target: string, capture = false): string {
-  return `javascript:(${collectYahooLeague.toString()})(${JSON.stringify(target)},${rosterName.toString()},${capture},${teamPageNames.toString()})`;
+  return `javascript:(${collectYahooLeague.toString()})(${JSON.stringify(target)},${rosterName.toString()},${capture},${teamPageNames.toString()},${captionName.toString()})`;
 }
 
 /** A player entry as a bookmark sent it. */
@@ -487,20 +501,27 @@ export function parseYahooHash(hash: string): YahooPayload | null {
     // Only the current bookmark is read (#1018): an older one dropped players silently, and the
     // League page asks for it to be added again (yahooHashVersion, YAHOO_OUTDATED).
     if (raw.v !== YAHOO_PAYLOAD_VERSION || !Array.isArray(raw.teams) || !raw.teams.length) return null;
-    const teams = (raw.teams as unknown[])
-      .filter((t): t is { id: unknown; name?: unknown; players: unknown[] } => !!t && typeof t === 'object' && Array.isArray((t as { players?: unknown }).players))
+    const parsed = (raw.teams as unknown[])
+      .filter((t): t is { id: unknown; name?: unknown; standIn?: unknown; players: unknown[] } => !!t && typeof t === 'object' && Array.isArray((t as { players?: unknown }).players))
       .map((t) => ({
         id: Number(t.id),
         name: String(t.name || `Team ${t.id}`).slice(0, 60),
+        standIn: t.standIn === true || !t.name,
         players: t.players.map(yahooPlayer).filter((p): p is YahooPlayer => !!p),
       }));
+    // a stand-in never takes the name another team has, a real "Team 1" included
+    const teams: YahooTeam[] = parsed.map(({ standIn, ...t }, i) => {
+      if (!standIn) return t;
+      const taken = parsed.some((o, j) => j !== i && o.name === t.name);
+      return { ...t, name: taken ? `Team ${t.id} (stand-in)` : t.name, standIn: true };
+    });
     const pages = cleanYahooPages(raw);
     const rejected = (Array.isArray(raw.rejected) ? raw.rejected : [])
       .filter((r): r is { name: unknown; reason: unknown } => !!r && typeof r === 'object' && 'name' in r)
       .map((r) => ({ name: String(r.name).slice(0, 60), reason: String(r.reason ?? '').slice(0, 80) }))
       .slice(0, 100);
     return teams.length
-      ? { v: 4, leagueId: String(raw.leagueId ?? ''), mine: typeof raw.mine === 'number' ? raw.mine : null, teams, rejected, ...pages }
+      ? { v: 5, leagueId: String(raw.leagueId ?? ''), mine: typeof raw.mine === 'number' ? raw.mine : null, teams, rejected, ...pages }
       : null;
   } catch {
     return null;
@@ -581,7 +602,7 @@ export function applyYahooImport(
   payload: YahooPayload,
   players: { player_id: string; full_name: string | null }[],
   now = Date.now(),
-): { setup: LeagueSetup; matched: number; unmatched: string[]; il: number; rejected: YahooRejected[] } {
+): { setup: LeagueSetup; matched: number; unmatched: string[]; il: number; rejected: YahooRejected[]; standIns: string[] } {
   const unmatched: string[] = [];
   const il: string[] = [];
   let matched = 0;
@@ -630,5 +651,12 @@ export function applyYahooImport(
     unmatched,
     il: next.il.length,
     rejected: payload.rejected,
+    standIns: payload.teams.filter((t) => t.standIn).map((t) => t.name),
   };
+}
+
+/** The League page's one line when teams carry stand-in names, and why (#1101); '' when none do. */
+export function standInNote(names: string[]): string {
+  if (!names.length) return '';
+  return `${names.length === 1 ? 'One team was' : `${names.length} teams were`} not named by Yahoo's pages for certain, so ${names.length === 1 ? 'it is' : 'they are'} called ${names.join(', ')}; rename ${names.length === 1 ? 'it' : 'them'} here, or add the bookmark again and run it on the Starting Rosters page.`;
 }

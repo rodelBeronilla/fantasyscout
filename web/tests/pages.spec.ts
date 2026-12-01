@@ -3971,7 +3971,7 @@ test('not signed in, the League page offers the Yahoo sign-in that saves the lea
 
 /** A current Yahoo bookmark's payload for a made-up two-team league, with the slots set on Yahoo (#1032). */
 const OWNER_LOG_IMPORT = {
-  v: 4,
+  v: 5,
   leagueId: '12345',
   mine: 1,
   teams: [
@@ -4658,6 +4658,15 @@ test('an older Yahoo bookmark imports nothing and asks to be added again (#1018)
   await expect(page.getByRole('status').filter({ hasText: 'out of date' })).toContainText('This Yahoo bookmark is out of date, so nothing was imported. Add the bookmark again');
   await expect(page.getByTestId('team-card').filter({ hasText: 'Old' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/league\/\?league=nba$/);
+});
+
+test('a Yahoo import says in one line when a team only has a stand-in name (#1101)', async ({ page }) => {
+  const teams = [
+    { id: 1, name: 'Team 1', standIn: true, players: [{ name: 'A One' }] },
+    { id: 2, name: 'Team 1', players: [{ name: 'B Two' }] },
+  ];
+  await page.goto(`/league/?league=nba#yahoo=${encodeURIComponent(JSON.stringify({ v: 5, leagueId: '12345', mine: 2, teams }))}`);
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 2 teams' })).toContainText("One team was not named by Yahoo's pages for certain, so it is called Team 1 (stand-in)");
 });
 
 test('every page that uses an imported league says how old its copy is, and asks for a new one past a day in season (#1001)', async ({ page }) => {
