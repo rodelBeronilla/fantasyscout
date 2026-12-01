@@ -290,7 +290,7 @@ export default function LeagueSetup({ mode = 'setup' }: { mode?: 'setup' | 'draf
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <p className="text-sm text-muted" data-testid="league-bar">
           Drafting for <span data-testid="league-summary">{describeSettings(setup)}</span>, teams in the order on the{' '}
-          <a href={href('/league/')} className="font-medium text-accent underline-offset-4 hover:underline">
+          <a href={href('/league/')} className="font-medium text-accent underline-offset-4 underline">
             League page →
           </a>
         </p>
@@ -327,7 +327,7 @@ export default function LeagueSetup({ mode = 'setup' }: { mode?: 'setup' | 'draf
       {SHOWS.draft && setup.drafting && (
         <p className="rounded-lg border border-accent bg-card px-3 py-2 text-sm" data-testid="draft-link">
           A draft is under way:{' '}
-          <a href={href('/draft/')} className="font-medium text-accent underline-offset-4 hover:underline">
+          <a href={href('/draft/')} className="font-medium text-accent underline-offset-4 underline">
             back to the draft room →
           </a>
         </p>
@@ -336,7 +336,7 @@ export default function LeagueSetup({ mode = 'setup' }: { mode?: 'setup' | 'draf
       {(setup.rosters[setup.mine] ?? []).length > 0 && !setup.drafting && (
         <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm" data-testid="team-link">
           Your week, your categories against the league, injured-list moves and the swaps worth making are on{' '}
-          <a href={href('/team/')} className="font-medium text-accent underline-offset-4 hover:underline">
+          <a href={href('/team/')} className="font-medium text-accent underline-offset-4 underline">
             My Team →
           </a>
         </p>
@@ -412,7 +412,7 @@ export default function LeagueSetup({ mode = 'setup' }: { mode?: 'setup' | 'draf
                       return (
                         <li key={id} className="flex items-center justify-between gap-2">
                           <span className="min-w-0 truncate">
-                            <a href={href(`/p/${league}/${id}/`)} className="underline-offset-4 hover:underline">
+                            <a href={href(`/p/${league}/${id}/`)} className="underline-offset-4 underline">
                               {p?.full_name ?? id}
                             </a>{' '}
                             <span className="text-xs text-muted">

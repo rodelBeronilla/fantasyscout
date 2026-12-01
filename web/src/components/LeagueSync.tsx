@@ -107,7 +107,7 @@ export function SyncLine({ setup, sync, league }: { setup: LeagueSetup; sync: Sy
           Last synced {ago(source.syncedAt, now)} from Yahoo{versus ? ` · this week vs ${versus}` : ''}
         </span>
         {copyAge(source, now, inSeason).stale && (
-          <a href={href('/league/#yahoo')} className="font-medium text-accent underline-offset-4 hover:underline" data-testid="yahoo-resync">
+          <a href={href('/league/#yahoo')} className="font-medium text-accent underline-offset-4 underline" data-testid="yahoo-resync">
             Re-sync
           </a>
         )}
@@ -186,7 +186,7 @@ export function CopyAge({ setup, league }: { setup: LeagueSetup; league: League 
       {stale && (
         <a
           href={href(source.host === 'yahoo' ? '/league/#yahoo' : '/league/')}
-          className="font-medium text-accent underline-offset-4 hover:underline"
+          className="font-medium text-accent underline-offset-4 underline"
           data-testid="copy-age-rerun"
         >
           {source.host === 'yahoo' ? 'It is over a day old: run the Yahoo bookmark again' : 'It is over a day old: import it again'} →
@@ -209,7 +209,7 @@ export function YahooWeeks({ setup }: { setup: LeagueSetup }) {
     return (
       <p className="text-sm" data-testid="yahoo-weeks-none">
         The league week by week (every team&apos;s category totals, week by week) needs the new Yahoo bookmark: this copy was imported by an older one.{' '}
-        <a href="#yahoo" className="font-medium text-accent underline-offset-4 hover:underline">
+        <a href="#yahoo" className="font-medium text-accent underline-offset-4 underline">
           Add the bookmark again
         </a>{' '}
         (the steps are under &ldquo;Re-import from Yahoo&rdquo;) and run it on your league.

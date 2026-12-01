@@ -23,7 +23,7 @@ const gamesLeft = (n: number) => fmt(n, Number.isInteger(Math.round(n * 10) / 10
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const dayName = (iso: string) => DAY.format(new Date(`${iso}T12:00:00Z`));
 const word = (cat: string) => CATEGORY_WORDS[cat] ?? CATEGORY_LABELS[cat] ?? cat;
-const link = 'font-medium text-accent underline-offset-4 hover:underline';
+const link = 'font-medium text-accent underline-offset-4 underline';
 
 /**
  * Why the week projects from the games left alone, in a line; nothing when it starts from the
@@ -78,7 +78,7 @@ function GamesLeft({ mine, theirs, them, asSet, host }: { mine: number; theirs: 
 /** "Add Jones, drop Lee: flips steals, 2 games on your open days", with every stream one click down (#818). */
 function StreamLine({ stream, league, nameOf, pickups }: { stream: StreamMove; league: League; nameOf: (id: string) => string; pickups: string }) {
   const player = (id: string) => (
-    <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 hover:underline">
+    <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 underline">
       {nameOf(id)}
     </a>
   );

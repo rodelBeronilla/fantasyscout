@@ -318,7 +318,7 @@ export function LeagueBar({
           </>
         ) : null}
         {' · '}
-        <a href={href('/league/')} className="font-medium text-accent underline-offset-4 hover:underline">
+        <a href={href('/league/')} className="font-medium text-accent underline-offset-4 underline">
           {rostered > 0 ? 'Edit league' : 'Set up your league'} →
         </a>
       </p>
@@ -347,7 +347,7 @@ export function LeagueBar({
           <strong>{weakest.map((c) => CATEGORY_LABELS[c] ?? c).join(', ')}</strong>
         </span>
       )}
-      <a href={href('/league/')} className="ml-auto font-medium text-accent underline-offset-4 hover:underline">
+      <a href={href('/league/')} className="ml-auto font-medium text-accent underline-offset-4 underline">
         {rostered > 0 ? 'Edit league' : 'Set up your league'} →
       </a>
     </div>
@@ -386,7 +386,7 @@ export function Upgrades({
   };
   const player = (id: string) => (
     <>
-      <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 hover:underline">
+      <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 underline">
         {nameOf(id)}
       </a>
       {detail(id) ? <span className="text-muted"> ({detail(id)})</span> : null}
@@ -552,7 +552,7 @@ export function Today({
   const time = (iso: string | null) => (iso ? LOCAL_TIME.format(new Date(iso)) : '');
   const line = (s: TodaySlot<TodayRow>) => (
     <li key={s.player.player_id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-player={s.player.player_id}>
-      <a href={href(`/p/${league}/${s.player.player_id}/`)} className="font-medium underline-offset-4 hover:underline">
+      <a href={href(`/p/${league}/${s.player.player_id}/`)} className="font-medium underline-offset-4 underline">
         {s.player.full_name ?? s.player.player_id}
       </a>
       {s.opponent && (
@@ -642,7 +642,7 @@ function TodayCalls({
   const addsLeft = adds ? adds.left : null;
   const name = new Map(players.map((p) => [p.player_id, p.full_name ?? p.player_id]));
   const who = (id: string) => (
-    <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 hover:underline">
+    <a href={href(`/p/${league}/${id}/`)} className="font-medium underline-offset-4 underline">
       {name.get(id) ?? id}
     </a>
   );

@@ -356,7 +356,7 @@ export default function PlayerPage() {
         Stints:{' '}
         {player.stints.map((s) => `${s.abbreviation ?? s.team_id} ${day(s.valid_from)} to ${s.valid_to ? day(s.valid_to) : 'now'}`).join(' · ')}
         {' · '}
-        <a href={href('/')} className="underline-offset-4 hover:underline">
+        <a href={href('/')} className="underline-offset-4 underline">
           Back to the board
         </a>
       </p>
