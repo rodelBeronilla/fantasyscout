@@ -47,7 +47,7 @@ The idea: the chances reflect his role and his effort, and settle within a few g
 
 **On the judged seasons**, the one test that counts: worse than the projection in all four.
 
-**Recent chances beat recent results, but mostly for the longer history.** Beside the bar, the study was also compared with the plainest recent forecast: his rebounds, assists, steals and blocks per game over the same last games. The chances recipe had less error than that in every category (table below). But the recipe also carries three seasons of his conversion rates, which the recent box score does not, so that comparison does not isolate tracking. Its review ran the control that does ([the review](https://github.com/rodelBeronilla/fantasyscout/pull/1092#issuecomment-7073519910)): his box-score average per game over the same three seasons, no tracking at all, cut at the same Monday. That plain long-run average also beats recent results in all four. Against it, the chances recipe is better only in blocks, narrowly, level in rebounds and assists, and worse in steals (second table below). Neither beats a projection built on seasons of production. Why the projection wins was not tested; what follows is a reading, not a finding. Twenty games of chances are still a short sample next to the projection's seasons, and the projection already follows his minutes and role.
+**Recent chances beat recent results, but mostly for the longer history.** Beside the bar, the study was also compared with the plainest recent forecast: his rebounds, assists, steals and blocks per game over the same last games. The chances recipe had less error than that in every category (table below). But the recipe also carries three seasons of his conversion rates, which the recent box score does not, so that comparison does not isolate tracking. Its review ran a control closer to it ([the review](https://github.com/rodelBeronilla/fantasyscout/pull/1092#issuecomment-7073519910)): his box-score average per game over the same three seasons, no tracking at all, cut at the same Monday (the two arms still differ in recency). That plain long-run average also beats recent results in all four. Against it, the chances recipe is better only in blocks, narrowly, level in rebounds and assists, and worse in steals (second table below). Neither beats a projection built on seasons of production. Why the projection wins was not tested; what follows is a reading, not a finding. Twenty games of chances are still a short sample next to the projection's seasons, and the projection already follows his minutes and role.
 
 **The test's games count does not change the verdict.** The historical boards carry almost no injury listing, so the week's games are overcounted for everyone (#1088): 3.31 games counted a player-week against 2.58 played, on the judged population. S3 changes no games count, but an overcount still favours whichever forecast runs lower per game. That is where the tuning seasons' BLK gain came from. There the study's blocks ran lower than the projection's (2.12 against 2.30 a player-week, with 1.71 really made), and scored at the games actually played, BLK is worse on the tuning seasons too. On the judged seasons, scored at the games actually played, the study is still worse in all four categories.
 
@@ -75,7 +75,7 @@ Measured beside the bar, on the same judged population, not part of it:
 | STL | −0.053 (−0.080 to −0.024) | +0.047 (+0.023 to +0.071) | +0.161 (+0.127 to +0.195) |
 | BLK | −0.377 (−0.440 to −0.311) | +0.097 (+0.062 to +0.133) | +0.021 (−0.026 to +0.065) |
 
-From the review, on the same judged rows (week RMSE, S0's paired bootstrap, 95%), the study against his three-season box-score average with no tracking:
+From the review, on the same judged rows (week RMSE, S0's paired bootstrap, 95%), the study against his three-season box-score average with no tracking. The control averages only his games with a tracking line; over all games played, judged REB is −0.024, still level:
 
 | Category | Study − long-run box-score average, no tracking (95%) |
 | --- | --- |
@@ -84,7 +84,7 @@ From the review, on the same judged rows (week RMSE, S0's paired bootstrap, 95%)
 | STL | +0.108 (+0.069 to +0.150) |
 | BLK | −0.062 (−0.112 to −0.007) |
 
-A negative number means the study had less error. The tuning seasons say the same (REB −0.128, AST +0.147, STL +0.085, BLK −0.135).
+A negative number means the study had less error. On the tuning seasons, with intervals, REB is narrowly better (−0.128) and AST worse (+0.147), where the judged seasons have both level; STL is +0.085 and BLK −0.135. The tuning edge in REB goes away when the control averages all games played.
 
 - **At the games played:** both forecasts' per-game lines times the games he really played. BLK on the tuning seasons, scored the same way (8,840 player-weeks): +0.063 (+0.040 to +0.088).
 - **Five moved weeks dropped:** the week's schedule in the test is the schedule as played (#1087). Leaving out the five judged weeks whose games moved: 45 weeks, 5,590 player-weeks.
