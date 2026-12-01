@@ -412,6 +412,13 @@ describe('the adds left this week (#1022)', () => {
     expect(addsThisWeek(setup, '2026-11-23')).toMatchObject({ from: 'none', made: 0, left: 4 });
   });
 
+  it('names the import date, a count over the limit, and a limit that differs from the league setting (#1157)', () => {
+    const at = Date.parse('2026-11-18T15:00:00Z');
+    expect(addsWeekLine({ limit: 4, made: 3, left: 1, counted: true, from: 'yahoo', yahoo: 3, yahooLimit: 4, at })).toBe("1 of 4 adds left this week: 3 used: 3 by Yahoo's count on 2026-11-18");
+    expect(addsWeekLine({ limit: 4, made: 5, left: 0, counted: true, from: 'yahoo', yahoo: 5, yahooLimit: 4, at })).toBe("0 of 4 adds left this week: 5 used: 5 by Yahoo's count on 2026-11-18, over the limit of 4");
+    expect(addsWeekLine({ limit: 4, made: 1, left: 3, counted: true, from: 'yahoo', yahoo: 1, yahooLimit: 5, at })).toContain("Yahoo's sentence says 5 a week but this league's setting is 4");
+  });
+
   it('says the adds and how they were counted, in the one sentence the Today card and the owner preview share (#1056)', () => {
     expect(addsWeekLine({ limit: 4, made: 3, left: 1, counted: true, from: 'yahoo', yahoo: 2 })).toBe(
       "1 of 4 adds left this week: 3 used: 2 by Yahoo's count at your last import, 1 added since",

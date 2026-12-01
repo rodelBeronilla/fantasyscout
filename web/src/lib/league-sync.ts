@@ -375,14 +375,14 @@ export function addsLeft(setup: LeagueSetup, monday: string): number | null {
  * roster now who were not on it then ("yahoo"); else the players added since the week's first import,
  * which misses adds made before it ("since"); else none counted ("none"). Null with no limit.
  */
-export function addsThisWeek(setup: LeagueSetup, monday: string): { limit: number; made: number; left: number; counted: boolean; from: 'yahoo' | 'since' | 'none'; yahoo: number } | null {
+export function addsThisWeek(setup: LeagueSetup, monday: string): { limit: number; made: number; left: number; counted: boolean; from: 'yahoo' | 'since' | 'none'; yahoo: number; yahooLimit?: number; at?: number } | null {
   if (setup.addsPerWeek === null) return null;
   const now = setup.rosters[setup.mine] ?? [];
   const limit = setup.addsPerWeek;
   const told = setup.source?.addsUsed;
   if (told && told.monday === monday) {
     const made = told.used + now.filter((id) => !told.roster.includes(id)).length;
-    return { limit, made, left: Math.max(0, limit - made), counted: true, from: 'yahoo', yahoo: told.used };
+    return { limit, made, left: Math.max(0, limit - made), counted: true, from: 'yahoo', yahoo: told.used, ...(told.limit !== undefined ? { yahooLimit: told.limit } : {}), ...(told.at !== undefined ? { at: told.at } : {}) };
   }
   const week = setup.source?.week;
   const counted = !!week && week.monday === monday;
@@ -396,13 +396,19 @@ export function addsThisWeek(setup: LeagueSetup, monday: string): { limit: numbe
  * preview's frames both say it from here, so the two cannot disagree.
  */
 export function addsWeekLine(adds: NonNullable<ReturnType<typeof addsThisWeek>>): string {
+  const when = adds.at !== undefined ? `on ${easternDate(new Date(adds.at))}` : 'at your last import';
   const how =
     adds.from === 'yahoo'
-      ? `${adds.made} used: ${adds.yahoo} by Yahoo's count at your last import${adds.made > adds.yahoo ? `, ${adds.made - adds.yahoo} added since` : ''}`
+      ? `${adds.made} used: ${adds.yahoo} by Yahoo's count ${when}${adds.made > adds.yahoo ? `, ${adds.made - adds.yahoo} added since` : ''}`
       : adds.counted
         ? `${adds.made} made since your first import this week; any made before it are not seen`
         : 'no import yet this week, so none are counted';
-  return `${adds.left} of ${adds.limit} ${adds.limit === 1 ? 'add' : 'adds'} left this week: ${how}`;
+  const over = adds.made > adds.limit ? `, over the limit of ${adds.limit}` : '';
+  const differs =
+    adds.from === 'yahoo' && adds.yahooLimit !== undefined && adds.yahooLimit !== adds.limit
+      ? `; Yahoo's sentence says ${adds.yahooLimit} a week but this league's setting is ${adds.limit}, so check the setting on the League page`
+      : '';
+  return `${adds.left} of ${adds.limit} ${adds.limit === 1 ? 'add' : 'adds'} left this week: ${how}${over}${differs}`;
 }
 
 /** Whether a league is in season: its newest published data is at most IN_SEASON_DAYS before today (Eastern dates). */
