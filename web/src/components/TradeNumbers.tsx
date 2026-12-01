@@ -56,7 +56,7 @@ export function TradeNumbers({
       <tr key={p.player_id} className="border-t border-line">
         <Td pin="first">
           <span className="flex items-center gap-1 whitespace-nowrap">
-            <a href={href(`/p/${league}/${p.player_id}/`)} className="underline-offset-4 hover:underline">
+            <a href={href(`/p/${league}/${p.player_id}/`)} className="underline-offset-4 underline">
               {p.full_name ?? p.player_id}
             </a>
             <InjuryTag group={p.injury_group} status={p.injury_status} detail={injuryDetail(p)} />

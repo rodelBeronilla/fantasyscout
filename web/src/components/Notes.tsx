@@ -102,7 +102,7 @@ export default function Notes() {
               <li key={n.player_id} className="rounded-lg border border-line bg-card p-3" data-testid="note">
                 <p className="text-xs text-muted">
                   <span className="font-semibold uppercase">{REASON[n.reason]}</span> ·{' '}
-                  <a href={href(`/p/${league}/${n.player_id}/`)} className="underline-offset-4 hover:underline">
+                  <a href={href(`/p/${league}/${n.player_id}/`)} className="underline-offset-4 underline">
                     {n.name}
                   </a>{' '}
                   · {n.team || 'FA'} · {n.confidence} confidence

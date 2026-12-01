@@ -233,12 +233,12 @@ const within = (items: readonly (readonly [string, string])[] | undefined) => !!
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-muted">
         <span>
           Data as of <span data-data-as-of>no build yet</span> · Data build
-          <a data-data-build-link href={href('/health/')} class="underline-offset-4 hover:underline"
+          <a data-data-build-link href={href('/health/')} class="underline-offset-4 underline"
             ><code data-data-build-id>none</code></a
           >
           · App <code data-build-id>{BUILD_ID}</code>
         </span>
-        <a href={REPO_URL} class="underline-offset-4 hover:underline">Source on GitHub</a>
+        <a href={REPO_URL} class="underline-offset-4 underline">Source on GitHub</a>
       </div>
     </footer>
     <script src="../scripts/chrome.ts"></script>

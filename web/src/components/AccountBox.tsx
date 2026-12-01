@@ -61,7 +61,7 @@ export default function AccountBox({ league }: { league: League }) {
       ) : (
         <>
           <span className="text-muted">Your league lives in this browser only.</span>
-          <SignInLink to={`/auth/account/start?league=${league}`} className="font-medium text-accent underline-offset-4 hover:underline" testId="account-signin">
+          <SignInLink to={`/auth/account/start?league=${league}`} className="font-medium text-accent underline-offset-4 underline" testId="account-signin">
             Sign in with Yahoo to save it to your account
           </SignInLink>
         </>
