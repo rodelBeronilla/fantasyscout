@@ -41,6 +41,11 @@ with player_sums as (
 )
 
 select
+    t.league,
+    t.game_id,
+    t.game_date,
+    t.team_abbreviation,
+    t.team_id,
     t.team_game_key,
     concat_ws(
         ', ',

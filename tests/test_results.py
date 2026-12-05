@@ -332,3 +332,59 @@ def test_failing_rows_are_sampled_on_duckdb(
     assert "sample of assert_completeness (1 of 1 rows):" in out
     assert "league | game_id" in out
     assert "wnba | 1022600001" in out
+
+
+def test_a_blocked_box_closure_names_the_row_from_the_compiled_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """run_results without compiled_code: the query is read from target/compiled (DuckDB road)."""
+    import duckdb
+
+    from ops.results import main
+
+    db = tmp_path / "t.duckdb"
+    con = duckdb.connect(str(db))
+    con.execute(
+        "create table failing as select 'nba_0022600123_1610612738' as team_game_key, "
+        "'points: team 110, players 108' as differs, 110 as team_points, 108 as player_points"
+    )
+    con.close()
+    nodes: dict[str, dict[str, object]] = {
+        "test.fantasyscout.assert_box_closure.1": {
+            "resource_type": "test",
+            "name": "assert_box_closure",
+            "config": {"severity": "error"},
+            "depends_on": {"nodes": []},
+        },
+        "test.fantasyscout.assert_other.2": {
+            "resource_type": "test",
+            "name": "assert_other",
+            "config": {"severity": "warn"},
+            "depends_on": {"nodes": []},
+        },
+    }
+    results: list[dict[str, object]] = [
+        {"unique_id": "test.fantasyscout.assert_box_closure.1", "status": "fail", "failures": 1},
+        {"unique_id": "test.fantasyscout.assert_other.2", "status": "warn", "failures": 2},
+    ]
+    write_artifacts(tmp_path / "target", results, nodes)
+    compiled = tmp_path / "target" / "compiled" / "fantasyscout" / "tests"
+    compiled.mkdir(parents=True)
+    (compiled / "assert_box_closure.sql").write_text("select * from failing", encoding="utf-8")
+    code = main(
+        [
+            "--engine",
+            "duckdb",
+            "--duckdb",
+            str(db),
+            "--target-dir",
+            str(tmp_path / "target"),
+            "--dry-run",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 2
+    assert "gate BLOCKED: blocked by: assert_box_closure" in out
+    assert "sample of assert_box_closure (1 of 1 rows):" in out
+    assert "nba_0022600123_1610612738 | points: team 110, players 108 | 110 | 108" in out
+    assert "no compiled query kept for assert_other" in out
