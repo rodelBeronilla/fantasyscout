@@ -325,6 +325,28 @@ describe("the owner's log (#1032)", () => {
     expect((await SELF.fetch(`${ORIGIN}/data/${keys[0]!}`, { headers: OWNER })).status).toBe(404);
   });
 
+  it('stores every event, or answers a failure, when ten arrive at once on an empty day', async () => {
+    const cookie = await ownerCookie();
+    const events = Array.from({ length: 10 }, (_, i) => ({ kind: 'page', path: `/p${i}/` }));
+    const answers = await Promise.all(events.map((e) => post({ cookie }, e)));
+    const stored = (await (await env.DATA.get((await logged())[0]!))!.text()).trim().split('\n').map((l) => (JSON.parse(l) as { path: string }).path);
+    for (const [i, res] of answers.entries()) {
+      if (res.status === 200) expect(stored).toContain(`/p${i}/`);
+      else expect(res.status).toBe(503);
+    }
+    expect(answers.filter((r) => r.status === 200)).toHaveLength(stored.length);
+    expect(stored).toHaveLength(10);
+  });
+
+  it('stores an event sent again under the same key once, and refuses a bad key', async () => {
+    const cookie = await ownerCookie();
+    const key = { 'idempotency-key': 'retry-key-0001' };
+    expect((await post({ cookie, ...key }, PAGE)).status).toBe(200);
+    expect((await post({ cookie, ...key }, PAGE)).status).toBe(200);
+    expect((await (await env.DATA.get((await logged())[0]!))!.text()).trim().split('\n')).toHaveLength(1);
+    expect((await post({ cookie, 'idempotency-key': 'x"y' }, PAGE)).status).toBe(400);
+  });
+
   it('refuses anything but a page, import or call event in its shape, and writes nothing then', async () => {
     const cookie = await ownerCookie();
     for (const body of [
