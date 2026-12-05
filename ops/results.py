@@ -289,17 +289,44 @@ def write_databricks(
 Sample = tuple[ResultRow, str]
 
 
+def _compiled_file(target_dir: Path, name: str) -> str | None:
+    """The query dbt compiled under ``compiled/``, for a dbt that leaves it out of run_results."""
+    for path in sorted((target_dir / "compiled").glob(f"**/{name}.sql")):
+        text = path.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return None
+
+
 def failure_samples(target_dirs: list[Path], rows: list[ResultRow]) -> list[Sample]:
-    """(row, compiled SQL) for every failed or warned test whose compiled query dbt kept."""
+    """(row, compiled SQL) for every failed or warned test whose compiled query dbt kept.
+
+    The query comes from run_results.json, else from the file dbt compiled under the target
+    directory (newer dbt versions do not repeat it in run_results).
+    """
     code: dict[str, object] = {}
     for target_dir in target_dirs:
         run_results = json.loads((target_dir / "run_results.json").read_text(encoding="utf-8"))
-        code.update({r["unique_id"]: r.get("compiled_code") for r in run_results["results"]})
-    return [
-        (r, str(code[r.node_id]))
-        for r in rows
-        if r.is_test and r.status in ("fail", "warn") and code.get(r.node_id)
-    ]
+        for r in run_results["results"]:
+            if r.get("compiled_code"):
+                code[r["unique_id"]] = r["compiled_code"]
+    samples: list[Sample] = []
+    for r in rows:
+        if not (r.is_test and r.status in ("fail", "warn")):
+            continue
+        sql = code.get(r.node_id)
+        if not sql:
+            sql = next(filter(None, (_compiled_file(d, r.check_name) for d in target_dirs)), None)
+        if sql:
+            samples.append((r, str(sql)))
+        else:
+            print(
+                f"  (no compiled query kept for {r.check_name}: its failing rows cannot be shown)"
+            )
+    # Tests that block the gate print last: the incident comment carries the log's tail, and the
+    # rows that held the publish must not scroll off behind warn samples.
+    samples.sort(key=lambda s: s[0].severity == "error" and s[0].status == "fail")
+    return samples
 
 
 def _print_sample(row: ResultRow, columns: list[str], data: list[list[object]], limit: int) -> None:
@@ -390,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sample-failures",
         type=int,
-        default=10,
+        default=20,
         metavar="N",
         help="print up to N failing rows of every failed check (0 disables)",
     )
