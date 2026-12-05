@@ -323,6 +323,9 @@ def failure_samples(target_dirs: list[Path], rows: list[ResultRow]) -> list[Samp
             print(
                 f"  (no compiled query kept for {r.check_name}: its failing rows cannot be shown)"
             )
+    # Tests that block the gate print last: the incident comment carries the log's tail, and the
+    # rows that held the publish must not scroll off behind warn samples.
+    samples.sort(key=lambda s: s[0].severity == "error" and s[0].status == "fail")
     return samples
 
 

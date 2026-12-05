@@ -388,3 +388,56 @@ def test_a_blocked_box_closure_names_the_row_from_the_compiled_file(
     assert "sample of assert_box_closure (1 of 1 rows):" in out
     assert "nba_0022600123_1610612738 | points: team 110, players 108 | 110 | 108" in out
     assert "no compiled query kept for assert_other" in out
+
+
+def test_the_blocking_rows_print_last_so_the_incident_tail_keeps_them(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The incident comment carries the last 80 log lines: warn samples must not push them out."""
+    import duckdb
+
+    from ops.results import main
+
+    db = tmp_path / "t.duckdb"
+    con = duckdb.connect(str(db))
+    con.execute("create table failing as select 'GAME_BLOCKING' as game_id, 110 as team_points")
+    con.execute("create table noisy as select range as game_id from range(40)")
+    con.close()
+    nodes: dict[str, dict[str, object]] = {}
+    results: list[dict[str, object]] = []
+    names = ["assert_box_closure"] + [f"assert_warn_{i}" for i in range(5)]
+    for i, name in enumerate(names):
+        uid = f"test.fantasyscout.{name}.{i}"
+        severity = "error" if i == 0 else "warn"
+        nodes[uid] = {
+            "resource_type": "test",
+            "name": name,
+            "config": {"severity": severity},
+            "depends_on": {"nodes": []},
+        }
+        results.append({"unique_id": uid, "status": "fail" if i == 0 else "warn", "failures": 40})
+    write_artifacts(tmp_path / "target", results, nodes)
+    compiled = tmp_path / "target" / "compiled" / "fantasyscout" / "tests"
+    compiled.mkdir(parents=True)
+    for name in names:
+        sql = "select * from failing" if name == "assert_box_closure" else "select * from noisy"
+        (compiled / f"{name}.sql").write_text(sql, encoding="utf-8")
+    code = main(
+        [
+            "--engine",
+            "duckdb",
+            "--duckdb",
+            str(db),
+            "--target-dir",
+            str(tmp_path / "target"),
+            "--dry-run",
+        ]
+    )
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 2
+    tail = "\n".join(lines[-80:])
+    assert "sample of assert_box_closure" in tail
+    assert "GAME_BLOCKING | 110" in tail
+    last_warn = max(i for i, ln in enumerate(lines) if "sample of assert_warn_" in ln)
+    first_block = next(i for i, ln in enumerate(lines) if "sample of assert_box_closure" in ln)
+    assert first_block > last_warn
