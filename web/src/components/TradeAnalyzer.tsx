@@ -22,7 +22,7 @@ import { type CategoryEffect, findTrades, type FoundTrade, nearestInValue, openS
 import { NO_WORTH, teamChange, timingNotes, type TradePlayer, tradeSide } from '../lib/trade-players';
 import { hasWeekGames, recentForm, type ValueUnit } from '../lib/week-value';
 import { SHOWS, showsBuyLow } from '../lib/visibility';
-import { eachCall, importOf, previewCall, tradeSubject, useOwnerPreview } from '../lib/owner-preview';
+import { eachCall, importOf, previewCall, tradeSubject, useOwnerPreview, verdictNaive, verdictValue } from '../lib/owner-preview';
 import { OwnerPreview } from './OwnerPreview';
 import { BuySellCard } from './BuySellCard';
 import { describeSettings } from './LeagueParts';
@@ -44,7 +44,6 @@ type PlayerRow = TradePlayer;
 
 /** A player's worth under the league's settings (league-model.ts). */
 type Value = Worth;
-
 type Side = 'give' | 'get';
 
 const input = 'rounded border border-line bg-bg px-2 py-1 text-sm';
@@ -321,7 +320,7 @@ export default function TradeAnalyzer() {
       .sort((a, b) => pick(worth.get(b.player_id) ?? NO_WORTH) - pick(worth.get(a.player_id) ?? NO_WORTH));
     if (!roster.length) return <p className="text-xs text-muted">No players on this roster yet: add them on the League page, or search below.</p>;
     return (
-      <ul className="grid gap-0.5 text-sm" data-testid={`roster-${side}`}>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5 text-sm" data-testid={`roster-${side}`}>
         {roster.map((p) => (
           <li key={p.player_id}>
             <label className="flex cursor-pointer items-center gap-2">
@@ -343,7 +342,7 @@ export default function TradeAnalyzer() {
 
   const sideCard = (side: Side, title: string, team: number | null, picked: string[]) => (
     <Card title={title} id={`trade-${side}`}>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {hasRosters && team !== null && team >= 0 && (
           <div>
             {side === 'get' ? (
@@ -452,7 +451,7 @@ export default function TradeAnalyzer() {
       )}
 
       {current === 'build' && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
           {sideCard('give', 'You give', hasRosters ? setup.mine : null, give)}
           {sideCard('get', 'You get', hasRosters ? partnerTeam : null, get)}
         </div>
@@ -535,7 +534,7 @@ export default function TradeAnalyzer() {
               />
             </div>
           )}
-          <div className="grid gap-2 text-sm" data-testid="trade-verdict">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm" data-testid="trade-verdict">
             {fair && fair.severity !== 'fine' && (
               <div
                 role="alert"
@@ -620,7 +619,7 @@ export default function TradeAnalyzer() {
           call={previewCall({
             call: 'trade-verdict',
             subject: tradeSubject(give, get),
-            value: [
+            value: verdictValue(
               fair.severity !== 'fine'
                 ? `bad (${fair.severity})`
                 : fair.even
@@ -631,10 +630,8 @@ export default function TradeAnalyzer() {
                       ? 'favours you'
                       : 'favours partner',
               verdictBoth,
-            ]
-              .filter(Boolean)
-              .join(', '),
-            naive: `value ${net >= 0 ? '+' : ''}${net.toFixed(1)}`,
+            ),
+            naive: verdictNaive(net),
           })}
         >
           <TradeScorecard
@@ -808,8 +805,9 @@ export default function TradeAnalyzer() {
           call={eachCall('sell-high', swings.sellHigh.map((x) => ({ subject: x.id, value: `${x.form >= 0 ? '+' : ''}${x.form.toFixed(1)} a game` })))}
         >
           <BuySellCard
-            swings={{ ...swings, buyLow: showsBuyLow(league) ? swings.buyLow : [] }}
+            swings={swings}
             sellHigh
+            buyLow={false}
             league={league}
             nameOf={nameOf}
             teamName={(team) => setup.names[team] ?? null}

@@ -79,8 +79,14 @@ export function helpedCategories(row: AddRow, kept: readonly string[], needs: re
 }
 
 /** The first droppable player whose place the add can take with every position still covered. */
-export function dropFor(add: string, drops: readonly string[], roster: readonly string[], position: (id: string) => string | null | undefined): string | null {
-  return drops.find((d) => keepsPositions(roster, [...roster.filter((id) => id !== d), add], position)) ?? null;
+export function dropFor(
+  add: string,
+  drops: readonly string[],
+  roster: readonly string[],
+  position: (id: string) => string | null | undefined,
+  taken: ReadonlySet<string> = new Set(),
+): string | null {
+  return drops.find((d) => !taken.has(d) && keepsPositions(roster, [...roster.filter((id) => id !== d), add], position)) ?? null;
 }
 
 export function topAdds<R extends AddRow>(input: TopAddsInput<R>): TopAdd<R>[] {
@@ -94,13 +100,25 @@ export function topAdds<R extends AddRow>(input: TopAddsInput<R>): TopAdd<R>[] {
     .filter((r) => typeof rankValue(r, needs) === 'number')
     .sort((a, b) => (rankValue(b, needs) ?? 0) - (rankValue(a, needs) ?? 0))
     .slice(0, input.limit ?? TOP);
-  return ranked.map((row) => ({
-    row,
-    games: row.games_window,
-    openGames: openDays > 0 ? row.games_picked : null,
-    minutesTrend: row.minutes_trend !== null && Math.abs(row.minutes_trend) >= MINUTES_SHOWN ? row.minutes_trend : null,
-    teammateOut: row.top_teammate_out ?? null,
-    helps: helpedCategories(row, input.kept, input.needs),
-    drop: input.drops.length ? dropFor(row.player_id, input.drops, input.roster, input.position) : null,
-  }));
+  // each add names its own drop: a player already named for a better add is not named again
+  const taken = new Set<string>();
+  return ranked.map((row) => {
+    const drop = input.drops.length ? dropFor(row.player_id, input.drops, input.roster, input.position, taken) : null;
+    if (drop) taken.add(drop);
+    return {
+      row,
+      games: row.games_window,
+      openGames: openDays > 0 ? row.games_picked : null,
+      minutesTrend: row.minutes_trend !== null && Math.abs(row.minutes_trend) >= MINUTES_SHOWN ? row.minutes_trend : null,
+      teammateOut: row.top_teammate_out ?? null,
+      helps: helpedCategories(row, input.kept, input.needs),
+      drop,
+    };
+  });
 }
+
+/** The heading of the top adds: one add reads "Top add", never "Top 3 adds" over a list of one. */
+export const topAddsHeading = (shown: number): string => (shown === 1 ? 'Top add' : `Top ${shown || 3} adds`); // display: the heading over an empty list
+
+/** A window value with its label: a bare number says nothing of what it counts. `shown` is the number as formatted. */
+export const windowValueText = (shown: string): string => `window value ${shown} (last-ten production × games)`;

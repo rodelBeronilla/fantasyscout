@@ -35,7 +35,7 @@ import type { TeamWeek } from '../lib/playoff-weeks';
 import { PlayerNoteLine } from './PlayerNoteLine';
 import { usePlayerNotes } from '../lib/player-notes';
 import { SHOWS } from '../lib/visibility';
-import { addsOpen, heldBack, importOf, previewCall, type PreviewCall, tradeSubject, useOwnerPreview, withinAdds } from '../lib/owner-preview';
+import { addsOpen, cutToAdds, importOf, previewCall, type PreviewCall, swapCalls, tradeSubject, useOwnerPreview } from '../lib/owner-preview';
 import { AddsLimit, OwnerPreview } from './OwnerPreview';
 import { SyncLine, useEspnSync } from './LeagueSync';
 import { addsThisWeek, staleOpponent, weekScore } from '../lib/league-sync';
@@ -163,20 +163,6 @@ function Categories({
 
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const dayName = (iso: string) => DAY.format(new Date(`${iso}T12:00:00Z`));
-/** The swaps frame's calls (#1056): each swap shown, those the adds left hold back, the weakest spot when there is no swap, and each "trade, don't drop" name. */
-function swapCalls(review: RosterReview, left: number | null, week: boolean): PreviewCall[] {
-  const offered = withinAdds(review.upgrades, left);
-  const held = heldBack('swaps', review.upgrades.length, offered.length, left);
-  const swaps = offered.map((u) => previewCall({ call: 'swaps', subject: `${u.add} for ${u.drop}`, value: `+${u.gain.toFixed(1)} ${week ? 'this week' : 'rest of season'}` }));
-  const none = swaps.length || held ? [] : [previewCall({ call: 'swaps', subject: 'none', value: review.optimized ? 'roster optimized: no swap worth making' : 'no swap' })];
-  const weakest =
-    review.optimized && review.weakest?.add && !review.chips.includes(review.weakest.drop)
-      ? [previewCall({ call: 'swaps', subject: `hold ${review.weakest.drop}`, value: `weakest spot; the best free agent, ${review.weakest.add}, ${review.weakest.gap.toFixed(1)}` })]
-      : [];
-  const chips = review.chips.map((id) => previewCall({ call: 'swaps', subject: `keep ${id}`, value: "trade, don't drop" }));
-  return [...swaps, ...(held ? [held] : []), ...none, ...weakest, ...chips];
-}
-
 /** Build your team's calls (#1056): the categories, each target with its move, and each player to let go or of lowest value, as the frame lists them. */
 function buildCalls(plan: BuildPlan): PreviewCall[] {
   const signed = (n: number, digits: number) => `${n >= 0 ? '+' : ''}${n.toFixed(digits)}`;
@@ -294,6 +280,8 @@ export default function MyTeam() {
   const [rows, setRows] = useState<TeamRow[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [games, setGames] = useState<TodayGame[] | null>(null);
+  // whether the schedule has answered, loaded or not: the week's matchup changes once it has (the lineups it starts from), so a call made before is not the one he reads
+  const [gamesAnswered, setGamesAnswered] = useState(false);
   const [minutes, setMinutes] = useState<Map<string, MinutesRow[]>>(() => new Map());
   const [teamWeeks, setTeamWeeks] = useState<TeamWeek[] | null>(null);
   const [setup, updateLeague] = useLeague(league);
@@ -310,8 +298,16 @@ export default function MyTeam() {
       .then((data) => live && setRows(data))
       .catch((e: unknown) => live && setError(e));
     fetchBuildJson<TodayGame[]>(`schedule/${league}.json`)
-      .then((g) => live && setGames(g))
-      .catch(() => live && setGames(null));
+      .then((g) => {
+        if (!live) return;
+        setGames(g);
+        setGamesAnswered(true);
+      })
+      .catch(() => {
+        if (!live) return;
+        setGames(null);
+        setGamesAnswered(true);
+      });
     // an older build without the file names nobody (#820)
     fetchCurrentJson<MinutesRow[]>(`minutes/${league}.json`)
       .then((m) => live && setMinutes(minutesByPlayer(m)))
@@ -698,7 +694,7 @@ export default function MyTeam() {
           what="this week's matchup with the too-close band"
           issue={902}
           league={made}
-          call={previewCall({
+          call={!gamesAnswered ? null : previewCall({
             call: 'too-close',
             subject: weekMatch.banded.cats.filter((r) => r.result === 'close').map((r) => r.cat),
             value: matchupCall(weekMatch.banded, (c) => CATEGORY_LABELS[c] ?? c),
@@ -889,7 +885,7 @@ export default function MyTeam() {
           {addsOpen(addsWeek?.left ?? null) && (
             <Upgrades
               league={league}
-              review={{ ...shown, upgrades: withinAdds(shown.upgrades, addsWeek?.left ?? null) }}
+              review={cutToAdds(shown, addsWeek?.left ?? null)}
               nameOf={name}
               detailOf={(id) => [byId.get(id)?.position, byId.get(id)?.team_abbreviation].filter(Boolean).join(', ')}
               onApply={applyUpgrade}

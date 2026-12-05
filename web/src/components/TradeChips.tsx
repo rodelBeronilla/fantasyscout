@@ -33,11 +33,11 @@ export function TradeChips({
         Punting {punted.map((c) => CATEGORY_LABELS[c] ?? c).join(', ')}, you rank players differently from the rest of your league. For you: the
         player&apos;s rank on value over the categories you keep. On value: the rank over every category, roughly where other managers see the player.
       </p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         <div>
           <h3 className="mb-1 text-sm font-semibold">Chips: worth more to others</h3>
           {chips.length ? (
-            <ul className="grid gap-1 text-sm" data-testid="trade-chips">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 text-sm" data-testid="trade-chips">
               {chips.map((v) => (
                 <li key={v.id} className="flex flex-wrap items-center gap-x-2">
                   <span className="min-w-0 flex-1 truncate">{nameOf(v.id)}</span>
@@ -57,7 +57,7 @@ export function TradeChips({
         <div>
           <h3 className="mb-1 text-sm font-semibold">Targets: worth more to you</h3>
           {targets.length ? (
-            <ul className="grid gap-1 text-sm" data-testid="trade-targets">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 text-sm" data-testid="trade-targets">
               {targets.map((v) => (
                 <li key={v.id} className="flex flex-wrap items-center gap-x-2">
                   <span className="min-w-0 flex-1 truncate">

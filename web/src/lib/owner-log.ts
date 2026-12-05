@@ -127,8 +127,13 @@ const imported = new Set<string>();
 export function logImport(setup: LeagueSetup): Promise<boolean> {
   const event = importEvent(setup);
   if (!event || imported.has(`${event.host}:${event.time}`)) return Promise.resolve(false);
-  imported.add(`${event.host}:${event.time}`);
-  return write(event);
+  const key = `${event.host}:${event.time}`;
+  imported.add(key);
+  // marked once it is held: a write that failed is tried again the next time the import is read
+  return write(event).then((ok) => {
+    if (!ok) imported.delete(key);
+    return ok;
+  });
 }
 
 /**
