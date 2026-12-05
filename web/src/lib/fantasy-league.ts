@@ -136,6 +136,8 @@ export interface LeagueSource {
   imports?: number[];
   /** Each rostered player's slot as the host had it set at `syncedAt` (PG, UTIL, BN, IL...), by player id (#1022): the lineup as set. */
   slots?: Record<string, string>;
+  /** The day (YYYY-MM-DD) the host's page showed the lineups of, when it said: the day `slots` is the lineup of. */
+  slotsDate?: string;
   /** The manager's roster at the first import of the fantasy week (its Monday), for the adds made since (#1022). */
   week?: { monday: string; roster: string[] };
   /** Yahoo's count of the week's adds used, read from the manager's team page at an import, and the roster it counted (#1028). */
@@ -352,6 +354,7 @@ function cleanSource(raw: unknown): LeagueSource | undefined {
     ...(s.slots && typeof s.slots === 'object' && !Array.isArray(s.slots)
       ? { slots: Object.fromEntries(Object.entries(s.slots).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length <= 6)) }
       : {}),
+    ...(typeof s.slotsDate === 'string' && /^\d{4}-\d\d-\d\d$/.test(s.slotsDate) ? { slotsDate: s.slotsDate } : {}),
   };
 }
 

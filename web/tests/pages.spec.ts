@@ -1190,7 +1190,7 @@ test('the Yahoo bookmarklet reads a league\u2019s rosters in the browser and the
   const code = await bookmarkletCode(page);
   expect(code.startsWith('javascript:')).toBe(true);
   // A Yahoo-shaped league: the fixture league page links its teams, each team page lists its players.
-  await page.route(/\/nba\/12345\/(\d+)$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()}.html` }));
+  await page.route(/\/nba\/12345\/(\d+)(\?date=[\d-]+)?$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()!.split('?')[0]}.html` }));
   await page.goto('/data/yahoo/league.html');
   await page.evaluate(code.slice('javascript:'.length));
   // the bookmark reads the team pages, then the standings, the matchup and the settings, in turn
@@ -1227,8 +1227,8 @@ test("a team read from its own page is named by what the page says of the team, 
   await page.route(/\/nba\/12345\/?$/, (route) => route.fulfill({ path: 'tests/fixtures/data/yahoo/home.html' }));
   await page.route(/\/nba\/12345\/(matchup.*|settings)$/, (route) => route.abort());
   let team4 = (html: string) => html.replace(/<span class="[^"]*team-name">[\s\S]*?<\/span>\s*<\/span>/, '').replace(/<caption[\s\S]*?<\/caption>/, '');
-  await page.route(/\/nba\/12345\/(\d+)$/, (route) => {
-    const t = Number(route.request().url().split('/').pop());
+  await page.route(/\/nba\/12345\/(\d+)(\?date=[\d-]+)?$/, (route) => {
+    const t = Number(route.request().url().split('/').pop()!.split('?')[0]);
     if (t > 4) return route.fulfill({ status: 404, body: 'Not found' });
     const html = readFileSync(`tests/fixtures/data/yahoo/team-${t}.html`, 'utf8');
     return route.fulfill({ contentType: 'text/html', body: t === 4 ? team4(html) : html });
@@ -1253,7 +1253,7 @@ test('the Yahoo bookmarklet reads every roster from the Starting Rosters page it
   // No other team's page is fetched: the rosters are on the page the bookmark runs on. The
   // manager's own team page is, once, for Yahoo's count of the week's adds (#1028).
   const fetchedPages: string[] = [];
-  await page.route(/\/nba\/12345\/\d+$/, (route) => {
+  await page.route(/\/nba\/12345\/\d+(\?date=[\d-]+)?$/, (route) => {
     fetchedPages.push(new URL(route.request().url()).pathname);
     return route.abort();
   });
@@ -1286,7 +1286,7 @@ test("the Yahoo bookmarklet brings the standings, this week's opponent and score
   const code = await bookmarkletCode(page);
   // the team pages, then the league's home (standings), the manager's matchup and the settings
   const asked: string[] = [];
-  await page.route(/\/nba\/12345\/(\d+)$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()}.html` }));
+  await page.route(/\/nba\/12345\/(\d+)(\?date=[\d-]+)?$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()!.split('?')[0]}.html` }));
   await page.route(/\/nba\/12345\/(matchup\?.*|settings)?$/, (route) => {
     const url = new URL(route.request().url());
     asked.push(url.pathname + url.search);
@@ -1350,7 +1350,7 @@ test("the Yahoo bookmarklet brings the standings, this week's opponent and score
     await expect(matchup.getByTestId('matchup-table').locator('thead')).toContainText('So far');
     await expect(matchup.getByTestId('matchup-table').locator('thead')).toContainText('Projected final');
     // games left both ways, the lineups as set on Yahoo beside the best lineup
-    await expect(matchup.getByTestId('matchup-games')).toContainText(/Games left this week, best lineup: you [\d.]+, Triple Doubles [\d.]+\. As set on Yahoo: you [\d.]+, Triple Doubles [\d.]+\./);
+    await expect(matchup.getByTestId('matchup-games')).toContainText(/Games left this week, best lineup: you [\d.]+, Triple Doubles [\d.]+\. As set on Yahoo \([^)]+\): you [\d.]+, Triple Doubles [\d.]+\./);
   }
 });
 
@@ -1388,7 +1388,7 @@ function weekFixture(url: URL): string | null {
  */
 async function yahooLeague(page: Page, fail: (path: string) => boolean = () => false) {
   const weekPages: { path: string; start: number; end: number }[] = [];
-  await page.route(/\/nba\/12345\/(\d+)$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()}.html` }));
+  await page.route(/\/nba\/12345\/(\d+)(\?date=[\d-]+)?$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()!.split('?')[0]}.html` }));
   await page.route(/\/nba\/12345\/(matchup\?.*|settings)?$/, async (route) => {
     const url = new URL(route.request().url());
     const week = weekFixture(url);
@@ -4858,8 +4858,8 @@ test("My Team shows the score so far beside the projected final, games left both
   await expect(matchup.getByTestId('matchup-row').filter({ hasText: 'PTS' })).toContainText('91');
   // the benched player's games are in the best lineup and not in the lineup as set
   const games = matchup.getByTestId('matchup-games');
-  await expect(games).toContainText(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo: you (\d+), Second (\d+)\./);
-  const [, best, , asSet] = (await games.textContent())!.match(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo: you (\d+), Second (\d+)/)!.map(Number);
+  await expect(games).toContainText(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo \([^)]+\): you (\d+), Second (\d+)\./);
+  const [, best, , asSet] = (await games.textContent())!.match(/best lineup: you (\d+), Second (\d+)\. As set on Yahoo \([^)]+\): you (\d+), Second (\d+)/)!.map(Number);
   expect(asSet).toBeLessThan(best!);
   await expect(page.getByTestId('matchup-games-note')).toContainText('The projection uses the best lineup.');
   for (const theme of ['dark', 'light']) {
@@ -4992,7 +4992,7 @@ test('the capture bookmark saves the Yahoo pages it read as one file on the devi
     if (r.method() !== 'GET') uploads.push(`${r.method()} ${r.url()}`);
   });
   // the manager's team page, for the week's adds (#1028)
-  await page.route(/\/nba\/12345\/(\d+)$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()}.html` }));
+  await page.route(/\/nba\/12345\/(\d+)(\?date=[\d-]+)?$/, (route) => route.fulfill({ path: `tests/fixtures/data/yahoo/team-${route.request().url().split('/').pop()!.split('?')[0]}.html` }));
   await page.route(/\/nba\/12345\/(matchup\?.*|settings)?$/, (route) => {
     const url = new URL(route.request().url());
     const name = url.pathname.endsWith('/matchup') ? 'matchup' : url.pathname.endsWith('/settings') ? 'settings' : 'home';

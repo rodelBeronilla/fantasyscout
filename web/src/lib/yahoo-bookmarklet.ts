@@ -203,22 +203,45 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       el = el.parentElement;
     }
   }
+  // The day the lineups are of (#1022): the Starting Rosters page's date (its address, else a roster's
+  // caption "... roster for 2026-11-20."). Undefined where the page does not say.
+  const lineupDay = (url: string, page: ParentNode) => {
+    const fromUrl = /[?&]date=(\d{4}-\d\d-\d\d)/.exec(url);
+    if (fromUrl) return fromUrl[1];
+    for (const c of Array.from(page.querySelectorAll('caption'))) {
+      const m = /roster for (\d{4}-\d\d-\d\d)/i.exec(textOf(c));
+      if (m) return m[1];
+    }
+    return undefined;
+  };
+  // Today's date in Eastern time, which Yahoo's lineup days follow. The lineup of today is what Yahoo
+  // counts games remaining from, so a page showing another day is read again for today.
+  const todayET = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const pageDay = inPage.size ? lineupDay(location.href, doc) : undefined;
+  const pageIsToday = pageDay === todayET;
+  // the days the teams' lineups were read for; one day only when they all agree
+  const days = new Set<string>();
+  let dayUnknown = false;
   (async () => {
     const teams: YahooTeam[] = [];
     // what each team page read for its roster says the team is called, settled below (#1047)
     const fromPages = new Map<number, { title: string; said: string[] }>();
     let misses = 0;
     for (const t of ids) {
-      let players: Row[] = inPage.get(t) || [];
+      let players: Row[] = pageIsToday ? inPage.get(t) || [] : [];
       const name = names.get(t) || '';
+      if (players.length) days.add(todayET);
       if (!players.length) {
         try {
-          const res = await fetch(base + t, { credentials: 'include' });
+          const url = base + t + '?date=' + todayET;
+          const res = await fetch(url, { credentials: 'include' });
           const text = await res.text();
-          if (capture) pages.push({ url: base + t, status: res.status, html: text });
+          if (capture) pages.push({ url, status: res.status, html: text });
           if (res.ok) {
             const page = new DOMParser().parseFromString(text, 'text/html');
             players = rosterOf(page);
+            const shown = lineupDay(url, page);
+            if (shown) days.add(shown);
             // the team's element without its menu icon, and the roster's caption (#1047)
             if (!name) {
               const said = Array.from(page.querySelectorAll('.team-name')).map((el) => {
@@ -236,6 +259,12 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
           }
         } catch {
           players = [];
+        }
+        // today's page did not answer: the page the bookmark was run on, whatever day it shows
+        if (!players.length && inPage.get(t)) {
+          players = inPage.get(t) || [];
+          if (pageDay) days.add(pageDay);
+          else dayUnknown = true;
         }
       }
       if (!players.length) {
@@ -446,6 +475,7 @@ function collectYahooLeague(target: string, isName: (text: string) => boolean, c
       ...(matchup ? { matchup } : {}),
       settings,
       ...(addsCount ? { addsCount } : {}),
+      ...(days.size === 1 && !dayUnknown ? { slotsDate: Array.from(days)[0] } : {}),
       ...(weeks.length ? { weekLabels, weeks: weekPages } : {}),
       ...(weeksStop ? { weeksStop } : {}),
       rejected: notTaken,
@@ -503,7 +533,7 @@ export function parseYahooHash(hash: string): YahooPayload | null {
   const m = hash.match(/^#yahoo=(.+)$/);
   if (!m || !m[1]) return null;
   try {
-    const raw = JSON.parse(decodeURIComponent(m[1])) as { v?: unknown; leagueId?: unknown; mine?: unknown; teams?: unknown; records?: unknown; matchup?: unknown; settings?: unknown; adds?: unknown; addsCount?: unknown; weekLabels?: unknown; weeks?: unknown; weeksStop?: unknown; rejected?: unknown };
+    const raw = JSON.parse(decodeURIComponent(m[1])) as { v?: unknown; leagueId?: unknown; mine?: unknown; teams?: unknown; records?: unknown; matchup?: unknown; settings?: unknown; adds?: unknown; addsCount?: unknown; slotsDate?: unknown; weekLabels?: unknown; weeks?: unknown; weeksStop?: unknown; rejected?: unknown };
     // Only the current bookmark is read (#1018): an older one dropped players silently, and the
     // League page asks for it to be added again (yahooHashVersion, YAHOO_OUTDATED).
     if (raw.v !== YAHOO_PAYLOAD_VERSION || !Array.isArray(raw.teams) || !raw.teams.length) return null;
@@ -644,7 +674,7 @@ export function applyYahooImport(
         // Yahoo's id of each team, so the teams a week left out are kept by id and not by place (#1119)
         teamIds: payload.teams.map((t) => t.id),
         ...state.source,
-        ...(Object.keys(slots).length ? { slots } : {}),
+        ...(Object.keys(slots).length ? { slots, ...(payload.slotsDate ? { slotsDate: payload.slotsDate } : {}) } : {}),
         // the manager's roster at the week's first import, for the adds made since (#1022)
         week: weekStart(setup.source, payload.leagueId, mondayOf(easternDate(new Date(now))), next.rosters[next.mine] ?? []),
         // Yahoo's own count of the week's adds at this import, with the roster it counted (#1028)
