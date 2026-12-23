@@ -97,4 +97,24 @@ describe("the owner's log", () => {
     expect(importEvent(espn)).toEqual({ kind: 'import', host: 'espn', mine: null, time: 5, rosters: [], slots: {}, records: [] });
     expect(importEvent({ mine: 0 } as LeagueSetup)).toBeNull();
   });
+
+  it('marks an import logged only once the write is held: one that failed is written the next time it is read', async () => {
+    const { logImport, calls } = await load({ remembered: true, owner: true });
+    const setup = { mine: 0, source: { host: 'espn', leagueId: 'E', syncedAt: 7, rosters: [], changes: null } } as unknown as LeagueSetup;
+    const real = fetch as unknown as (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+    let fail = 2;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === '/api/owner/log' && fail-- > 0) return new Response('no', { status: 503 });
+        return real(input, init);
+      }),
+    );
+    // two failures in a row are each tried again; the third read writes it, the fourth finds it held
+    expect(await logImport(setup)).toBe(false);
+    expect(await logImport(setup)).toBe(false);
+    expect(await logImport(setup)).toBe(true);
+    expect(await logImport(setup)).toBe(false);
+    expect(posted(calls)).toHaveLength(1);
+  });
 });

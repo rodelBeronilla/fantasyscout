@@ -46,9 +46,9 @@ export function TradeSuggestions({
       {suggestions.length ? (
         <>
           {/* A phone gets a stacked list, so each suggestion's button is on screen (#455); wider screens the table. */}
-          <ul className="grid gap-2 text-sm md:hidden" data-testid="trade-suggestions-list">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm md:hidden" data-testid="trade-suggestions-list">
             {suggestions.map((s) => (
-              <li key={`${s.give.join()}>${s.get.join()}`} className="grid gap-1 rounded border border-line p-2">
+              <li key={`${s.give.join()}>${s.get.join()}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 rounded border border-line p-2">
                 <p>
                   <span className="text-xs text-muted">You give </span>
                   {nameList(s.give)}
@@ -65,7 +65,7 @@ export function TradeSuggestions({
                 )}
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>
-                    <span className="text-xs text-muted">Value </span>
+                    <span className="text-xs text-muted">Value you gain </span>
                     <Signed value={s.net} digits={1} />
                   </span>
                   {s.effect && (

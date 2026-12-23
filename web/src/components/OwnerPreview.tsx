@@ -12,6 +12,9 @@ import { type addsThisWeek, addsWeekLine } from '../lib/league-sync';
 import { limitsKnown, logBeforeShowing, type PreviewCall } from '../lib/owner-preview';
 import { href, REPO_URL } from '../lib/site';
 
+/** How long to wait before asking the log again for calls it refused: three more tries, then the next page view. */
+const RETRY_WAITS = [5000, 15000, 45000];
+
 export function OwnerPreview({
   id,
   what,
@@ -41,17 +44,27 @@ export function OwnerPreview({
   const key = JSON.stringify([league, calls]);
   // what the log said of these calls: not yet, all held, or how many it did not take
   const [state, setState] = useState<{ key: string; missing: number } | null>(null);
+  // how often the log has refused these calls in a row: each refusal is followed by another try, after a longer wait
+  const [refused, setRefused] = useState({ key, count: 0 });
+  const tries = refused.key === key ? refused.count : 0;
   useEffect(() => {
     if (calls.length === 0) return;
     let live = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const asked = logBeforeShowing(calls, league);
-    void asked.done.then((held) => live && setState({ key, missing: held.filter((ok) => !ok).length }));
+    void asked.done.then((held) => {
+      if (!live) return;
+      const missing = held.filter((ok) => !ok).length;
+      setState({ key, missing });
+      if (missing > 0 && tries < RETRY_WAITS.length) retry = setTimeout(() => live && setRefused({ key, count: tries + 1 }), RETRY_WAITS[tries]);
+    });
     return () => {
       live = false;
+      clearTimeout(retry);
       asked.cancel();
     };
     // the calls are logged by what they say, not on every render
-  }, [key]);
+  }, [key, tries]);
   const answer = !ready ? null : calls.length === 0 ? { missing: 0 } : state?.key === key ? state : null;
   const one = calls.length === 1;
   return (
@@ -80,8 +93,8 @@ export function OwnerPreview({
           ) : (
             <strong data-testid="preview-not-logged">
               {one
-                ? 'This call could not be logged, so it is not shown: it is tried again the next time this page opens.'
-                : `${answer.missing} of these ${calls.length} calls could not be logged, so none is shown: they are tried again the next time this page opens.`}
+                ? 'This call could not be logged, so it is not shown: it is tried again shortly, and the next time this page opens.'
+                : `${answer.missing} of these ${calls.length} calls could not be logged, so none is shown: they are tried again shortly, and the next time this page opens.`}
             </strong>
           )}
         </span>{' '}
@@ -119,11 +132,13 @@ export function AddsLimit({
     <p className="text-sm" data-testid="preview-adds-limit">
       {!known.adds ? (
         <>
-          <strong>This league&apos;s adds a week is not known here</strong>
+          <strong>This league&apos;s adds a week is {host === 'yahoo' ? 'not known' : 'not set'} here</strong>
           <span className="text-muted">
             {' '}
-            (this copy was imported before the bookmark read Yahoo&apos;s settings page): set it on the League page or import the league again from Yahoo. Until
-            then, check the adds you have left on {app} before a move below.
+            {host === 'yahoo'
+              ? '(this copy was imported before the bookmark read Yahoo\u2019s settings page): set it on the League page or import the league again from Yahoo.'
+              : '(the box on the League page is empty, which does not tell no limit from not set): set it there if your league has a limit.'}{' '}
+            Until then, check the adds you have left on {app} before a move below.
           </span>
         </>
       ) : adds === null ? (

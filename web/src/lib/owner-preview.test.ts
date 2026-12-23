@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { callKey, planBatch, validCall } from '../../../worker/src/owner-log-event';
 import type { PreviewCall } from './owner-preview';
-import { limitsKnown } from './owner-preview';
+import { cutToAdds, limitsKnown, swapCalls, verdictNaive, verdictValue } from './owner-preview';
+import type { RosterReview, Upgrade } from './roster-upgrades';
 
 // The owner preview (#1056): the switch in this browser, then the Worker. Each case loads the
 // modules afresh, with fetch and the browser's storage stubbed. Every value below is made up.
@@ -126,7 +127,7 @@ describe('the owner preview', () => {
     expect(await asked.done).toEqual([true, true]);
   });
 
-  it('says false for a call refused, or not answered, and does not send it again on this view', async () => {
+  it('says false for a call refused, or not answered, and sends it again when asked again', async () => {
     vi.useFakeTimers();
     for (const answer of ['refuse', 'fail', 'no-worker'] as const) {
       const { logBeforeShowing, ownerPreviewOn, calls, SETTLE_MS } = await load({ switchOn: true, owner: true, answer });
@@ -134,9 +135,11 @@ describe('the owner preview', () => {
       const asked = logBeforeShowing([CALL], LEAGUE, '2026-11-20');
       await vi.advanceTimersByTimeAsync(SETTLE_MS);
       expect(await asked.done, answer).toEqual([false]);
-      expect(await logBeforeShowing([CALL], LEAGUE, '2026-11-20').done, answer).toEqual([false]);
+      // not remembered as logged: asked again, it is sent again (and refused again, two failures in a row)
+      const again = logBeforeShowing([CALL], LEAGUE, '2026-11-20');
       await vi.advanceTimersByTimeAsync(SETTLE_MS);
-      expect(batches(calls).length, answer).toBeLessThanOrEqual(1);
+      expect(await again.done, answer).toEqual([false]);
+      expect(batches(calls).length, answer).toBeLessThanOrEqual(2);
     }
   });
 
@@ -208,7 +211,7 @@ describe("the preview's pickups", () => {
 });
 
 describe('whether the adds a week and the waiver wait are known (#1056)', () => {
-  it('a value that is set is known; an empty one is "not known" only on a Yahoo copy whose settings were never read', () => {
+  it('a value that is set is known; an empty one is "no limit" only on a Yahoo copy whose settings were read', () => {
     const old = { host: 'yahoo' };
     const read = { host: 'yahoo', rules: { tradeReview: 'League Votes' } };
     // an old Yahoo copy, nothing typed
@@ -219,8 +222,60 @@ describe('whether the adds a week and the waiver wait are known (#1056)', () => 
     expect(limitsKnown({ addsPerWeek: 4, waiverDays: null, source: old })).toEqual({ adds: true, waiver: false });
     // imported with the settings page read: empty means no limit, and is known
     expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: read })).toEqual({ adds: true, waiver: true });
-    // a league set up by hand or from another host says its own
-    expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: { host: 'espn' } })).toEqual({ adds: true, waiver: true });
-    expect(limitsKnown({})).toEqual({ adds: true, waiver: true });
+    // an ESPN import, a league made by hand and no league saved: the empty box is "not set", not "no limit"
+    expect(limitsKnown({ addsPerWeek: null, waiverDays: null, source: { host: 'espn' } })).toEqual({ adds: false, waiver: false });
+    expect(limitsKnown({})).toEqual({ adds: false, waiver: false });
+    // typed there, it is known
+    expect(limitsKnown({ addsPerWeek: 3, waiverDays: 1 })).toEqual({ adds: true, waiver: true });
+  });
+});
+
+const upgrade = (n: number): Upgrade => ({ add: `a${n}`, drop: `d${n}`, gain: n + 0.25, fit: 1, ups: [], downs: [] });
+const review = (n: number, over: Partial<RosterReview> = {}): RosterReview => ({
+  upgrades: Array.from({ length: n }, (_, i) => upgrade(i + 1)),
+  replace: Array.from({ length: n }, (_, i) => `d${i + 1}`),
+  optimized: false,
+  weakest: null,
+  rostered: 13,
+  chips: [],
+  ...over,
+});
+
+describe('the swaps cut to the adds left (#1065)', () => {
+  it('counts the players to replace as the swaps shown: one add left, one swap, one player', () => {
+    const cut = cutToAdds(review(2), 1);
+    expect(cut.upgrades.map((u) => u.add)).toEqual(['a1']);
+    expect(cut.replace).toEqual(['d1']);
+  });
+
+  it('cuts to none with no add left, and leaves the review alone when nothing is held back', () => {
+    expect(cutToAdds(review(2), 0).replace).toEqual([]);
+    const whole = review(2);
+    expect(cutToAdds(whole, 5)).toEqual(whole);
+    expect(cutToAdds(whole, null)).toEqual(whole);
+  });
+
+  it('logs each swap with what its number is, and the swaps the limit holds back', () => {
+    const calls = swapCalls(review(3), 1, true);
+    expect(calls.map((c) => [c.subject, c.value])).toEqual([
+      ['a1 for d1', '+1.3 value gained, this week'],
+      ['held back', '2 more held back by the adds limit (1 left this week)'],
+    ]);
+    expect(swapCalls(review(1), null, false)[0]!.value).toBe('+1.3 value gained, rest of season');
+  });
+});
+
+describe('the trade verdict as logged (#1065)', () => {
+  it('says what the win-win word is: a label, never a bare "you" or "win-win"', () => {
+    expect(verdictValue('favours you', 'win-win')).toBe('favours you, categories: both teams gain');
+    expect(verdictValue('favours you', 'you')).toBe('favours you, categories: only you gain');
+    expect(verdictValue('fair', 'even')).toBe('fair, categories: neither moves much');
+    expect(verdictValue('fair', null)).toBe('fair');
+    expect(verdictValue('favours you', 'you')).not.toBe('favours you, you');
+  });
+
+  it('says the net is value to you', () => {
+    expect(verdictNaive(1.26)).toBe('value +1.3 to you');
+    expect(verdictNaive(-0.5)).toBe('value -0.5 to you');
   });
 });

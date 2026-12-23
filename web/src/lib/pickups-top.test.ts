@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dropFor, helpedCategories, rankValue, topAdds, type AddRow } from './pickups-top';
+import { dropFor, helpedCategories, rankValue, topAdds, topAddsHeading, windowValueText, type AddRow } from './pickups-top';
 
 const row = (id: string, over: Partial<AddRow> = {}): AddRow => ({
   player_id: id,
@@ -89,8 +89,31 @@ describe('Pickups top adds (#819)', () => {
     expect(t?.drop).toBe('g1');
   });
 
+  it('names a different drop for each add, and none once the droppable players are named', () => {
+    const roster = ['g1', 'g3', 'g4', 'f1'];
+    const rows = [row('a', { window_value: 5 }), row('b', { window_value: 4 }), row('c', { window_value: 3 })];
+    const drops = topAdds({ ...base, rows, drops: ['g1', 'g3'], roster }).map((t) => t.drop);
+    expect(drops).toEqual(['g1', 'g3', null]);
+    expect(dropFor('a', ['g1', 'g3'], roster, position, new Set(['g1']))).toBe('g3');
+  });
+
   it('names no drop without the league’s rosters', () => {
     const [t] = topAdds({ ...base, rows: [row('a')] });
     expect(t?.drop).toBeNull();
+  });
+});
+
+describe('Pickups top adds: what each line says it is', () => {
+  it('heads a list of one "Top add", never "Top 3 adds"', () => {
+    expect(topAddsHeading(1)).toBe('Top add');
+    expect(topAddsHeading(2)).toBe('Top 2 adds');
+    expect(topAddsHeading(3)).toBe('Top 3 adds');
+    // an empty list keeps the usual heading over its "none found" line
+    expect(topAddsHeading(0)).toBe('Top 3 adds');
+  });
+
+  it('labels the window value as last-ten production times games', () => {
+    expect(windowValueText('4.2')).toBe('window value 4.2 (last-ten production × games)');
+    expect(windowValueText('-')).toBe('window value - (last-ten production × games)');
   });
 });
