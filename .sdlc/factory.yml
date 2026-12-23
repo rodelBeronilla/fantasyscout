@@ -45,6 +45,7 @@ scheduled:                        # live on the home machine, not in this repo's
   - '\FantasyScout evening reports  17:15 ET  ingest.yml source reports  fallback cron 41 22 * * * UTC'
   - '\FantasyScout late reports 1   18:45 ET  ingest.yml source reports  fallback cron 47 23 * * * UTC'
   - '\FantasyScout late reports 2   21:15 ET  ingest.yml source reports  fallback cron 17 2 * * * UTC'
+  - '\FantasyScout night box scores 23:45 ET  ingest.yml source stats    fallback cron 7 5 * * * UTC'
 runners: [fantasyscout-runner, fantasyscout-runner-2, fantasyscout-egress-proxy, fantasyscout-ai]   # containers on the home machine (infra/runner)
 risk_paths:                       # Guarded: waits for the owner's Approve review (owner, 2026-11-30; .sdlc/state.md)
   - web/**                        # what a manager sees

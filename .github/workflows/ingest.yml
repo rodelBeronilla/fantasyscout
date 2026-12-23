@@ -19,6 +19,8 @@ on:
     # tip-offs, when confirmed lineups and late scratches come out (#816)
     - cron: "47 23 * * *"
     - cron: "17 2 * * *"
+    # night: the box scores of the games already over, so they are up before the morning run (#1210)
+    - cron: "7 5 * * *"
   workflow_dispatch:
     inputs:
       source:
@@ -73,8 +75,8 @@ jobs:
     steps:
       - id: plan
         env:
-          # The evening schedule runs the injury reports only.
-          SOURCE: ${{ ((github.event.schedule == '41 22 * * *' || github.event.schedule == '47 23 * * *' || github.event.schedule == '17 2 * * *') && 'reports') || inputs.source || 'both' }}
+          # The evening schedules run the injury reports only, the night one the stats API only.
+          SOURCE: ${{ ((github.event.schedule == '41 22 * * *' || github.event.schedule == '47 23 * * *' || github.event.schedule == '17 2 * * *') && 'reports') || (github.event.schedule == '7 5 * * *' && 'stats') || inputs.source || 'both' }}
           STATS_RUNNER_LABEL: ${{ vars.STATS_RUNNER_LABEL }}
         run: |
           echo "leagues=$LEAGUES" >> "$GITHUB_OUTPUT"
@@ -116,7 +118,7 @@ jobs:
       # reports gets a light build of the feeds' models and their consumers, not the whole graph.
       - name: Say what this run lands
         env:
-          SOURCE: ${{ ((github.event.schedule == '41 22 * * *' || github.event.schedule == '47 23 * * *' || github.event.schedule == '17 2 * * *') && 'reports') || inputs.source || 'both' }}
+          SOURCE: ${{ ((github.event.schedule == '41 22 * * *' || github.event.schedule == '47 23 * * *' || github.event.schedule == '17 2 * * *') && 'reports') || (github.event.schedule == '7 5 * * *' && 'stats') || inputs.source || 'both' }}
         run: |
           mkdir -p ingest-plan
           printf '{"source": "%s", "leagues": %s}\n' "$SOURCE" "$LEAGUES" > ingest-plan/ingest-plan.json

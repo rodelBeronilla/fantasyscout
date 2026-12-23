@@ -13,10 +13,14 @@ same data; the evening one refreshes the injury reports closer to tip-off).
 | FantasyScout evening reports | 17:15 | `ingest.yml`, source `reports` | `41 22 * * *` UTC |
 | FantasyScout late reports 1 | 18:45 | `ingest.yml`, source `reports` | `47 23 * * *` UTC |
 | FantasyScout late reports 2 | 21:15 | `ingest.yml`, source `reports` | `17 2 * * *` UTC |
+| FantasyScout night box scores | 23:45 | `ingest.yml`, source `stats` | `7 5 * * *` UTC |
 
 The two late runs land the injury report and the lineups again about half an hour before the 7 pm
 and 10 pm Eastern tip-offs, when confirmed lineups and late scratches come out, so the Today card's
 start and sit reads them (#816). Each is a reports-only run and its light build.
+
+The night run lands the box scores of the games that are over by then, the Eastern and Central
+ones; the morning run lands the rest (#1210).
 
 The times are the host's local time on purpose: the games and the 5 pm injury filing follow
 Eastern time, so the runs keep their place in the day across the clock change, where a UTC cron
@@ -39,7 +43,8 @@ $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" 
 foreach ($t in @(@{ Name = 'FantasyScout morning ingest'; At = '04:30'; Source = 'both' },
                  @{ Name = 'FantasyScout evening reports'; At = '17:15'; Source = 'reports' },
                  @{ Name = 'FantasyScout late reports 1'; At = '18:45'; Source = 'reports' },
-                 @{ Name = 'FantasyScout late reports 2'; At = '21:15'; Source = 'reports' })) {
+                 @{ Name = 'FantasyScout late reports 2'; At = '21:15'; Source = 'reports' },
+                 @{ Name = 'FantasyScout night box scores'; At = '23:45'; Source = 'stats' })) {
   $action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$script`" -Source $($t.Source)"
   Register-ScheduledTask -TaskName $t.Name -Action $action -Trigger (New-ScheduledTaskTrigger -Daily -At $t.At) -Settings $settings -Principal $principal -Force
 }
@@ -73,7 +78,7 @@ one and run the block above again (`-Force` replaces each task in place).
 ## Remove
 
 ```powershell
-Unregister-ScheduledTask -TaskName 'FantasyScout morning ingest','FantasyScout evening reports','FantasyScout late reports 1','FantasyScout late reports 2' -Confirm:$false
+Unregister-ScheduledTask -TaskName 'FantasyScout morning ingest','FantasyScout evening reports','FantasyScout late reports 1','FantasyScout late reports 2','FantasyScout night box scores' -Confirm:$false
 ```
 
 ## Linux host
@@ -86,4 +91,5 @@ CRON_TZ=America/New_York
 15 17 * * *  gh workflow run ingest.yml --repo rodelBeronilla/fantasyscout -f source=reports >> /var/log/fantasyscout-ingest.log 2>&1
 45 18 * * *  gh workflow run ingest.yml --repo rodelBeronilla/fantasyscout -f source=reports >> /var/log/fantasyscout-ingest.log 2>&1
 15 21 * * *  gh workflow run ingest.yml --repo rodelBeronilla/fantasyscout -f source=reports >> /var/log/fantasyscout-ingest.log 2>&1
+45 23 * * *  gh workflow run ingest.yml --repo rodelBeronilla/fantasyscout -f source=stats >> /var/log/fantasyscout-ingest.log 2>&1
 ```
