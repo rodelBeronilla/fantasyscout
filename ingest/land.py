@@ -61,6 +61,12 @@ ENDPOINT_DIRS: dict[str, tuple[str, ...]] = {
         "gamerotation",
         "boxscoresummaryv3",
         "boxscorematchupsv3",
+        "teamgamelogs",
+        "leaguedashplayerbiostats",
+        "drafthistory",
+        "synergyplaytypes",
+        "leaguedashplayerptshot",
+        "leaguedashptdefend",
     ),
     "espn": (
         "scoreboard",
