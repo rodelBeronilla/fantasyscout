@@ -27,7 +27,7 @@ on:
         options: [both, espn, stats, reports, market]
         default: both
       league:
-        description: Which league
+        description: Which league (both means the leagues not paused, so the NBA alone; wnba still runs the WNBA by hand)
         type: choice
         options: [both, wnba, nba]
         default: both
@@ -54,8 +54,10 @@ permissions:
   contents: read
   issues: write
 
+# The WNBA is paused (the owner, 2026-12-23, #1210): the schedules, and a dispatch that asks for
+# both, land the NBA alone. To start it again, make the default '["wnba","nba"]'.
 env:
-  LEAGUES: ${{ (inputs.league == 'wnba' && '["wnba"]') || (inputs.league == 'nba' && '["nba"]') || '["wnba","nba"]' }}
+  LEAGUES: ${{ (inputs.league == 'wnba' && '["wnba"]') || '["nba"]' }}
 
 jobs:
   plan:
