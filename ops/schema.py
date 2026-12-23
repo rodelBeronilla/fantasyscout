@@ -334,11 +334,11 @@ TZ_OF: dict[str, str] = {"utc": "UTC", "eastern": "America/New_York"}
 
 
 def column_meta(doc: dict[str, Any]) -> dict[str, str]:
-    """The ``meta`` keys the conventions know (tz, unit, null_when), as strings."""
+    """The ``meta`` keys the conventions know (tz, unit, null_when, source), as strings."""
     meta = doc.get("meta") or {}
     return {
         k: str(meta[k])
-        for k in ("tz", "unit", "null_when")
+        for k in ("tz", "unit", "null_when", "source")
         if k in meta and meta[k] not in (None, "")
     }
 

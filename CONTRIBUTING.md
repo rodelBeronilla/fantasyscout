@@ -73,6 +73,7 @@ On Windows, Cloudflare's local runtime (workerd) needs the Microsoft Visual C++ 
 ## Standards
 
 - Python 3.12, `ruff` for lint and format, `mypy --strict` on `ingest/`, `export/` and `ops/`, `pytest`.
+- Tables and columns follow the naming standard ([ADR 0034](docs/adr/0034-naming-standard.md)); `uv run python -m ops.naming` checks it.
 - SQL models are dbt models with descriptions, tests and unit tests; there is no SQL linter (the one-SQL-body-per-engine macros read oddly to one), and `ruff format --check` covers the Python.
 - Web is TypeScript strict, ESLint, Playwright smoke tests and an axe accessibility check on every page.
 - Secrets come only from environment variables or GitHub Actions secrets. Never print, log or commit them.
