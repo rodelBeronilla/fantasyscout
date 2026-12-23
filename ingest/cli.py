@@ -105,7 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "reports: land the 5 pm official injury report for each day, --since to --until; "
-            "espn: land the season's fantasy market once, as its preseason ADP (#786)"
+            "espn: land the season's fantasy market once, as its preseason ADP (#786); "
+            "stats: land NBA player game logs from 1996-97 to 2017-18 and the draft combine (#1210)"
         ),
     )
     p_land.add_argument(

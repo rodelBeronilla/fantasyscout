@@ -21,9 +21,9 @@ on:
         type: string
         required: true
       source:
-        description: Which source (both = stats and espn; reports = the official injury reports, one a day; market = each season's ESPN draft positions, once; salaries = Basketball-Reference team payrolls, once; movement = the NBA's whole player movement feed, once)
+        description: Which source (both = stats and espn; reports = the official injury reports, one a day; market = each season's ESPN draft positions, once; salaries = Basketball-Reference team payrolls, once; movement = the NBA's whole player movement feed, once; careers = NBA player game logs from 1996-97 and the draft combine, once)
         type: choice
-        options: [both, stats, espn, reports, market, salaries, movement]
+        options: [both, stats, espn, reports, market, salaries, movement, careers]
         default: both
 
 permissions:
@@ -311,4 +311,36 @@ jobs:
         with:
           token: ${{ github.token }}
           title: "Backfill failure: movement history"
+          outcome: ${{ steps.land.outcome }}
+
+  # NBA player game logs from 1996-97 to 2017-18, one request a season and type, and the draft
+  # combine (#1210): about 70 requests, on the home runner. The seasons input is ignored.
+  careers:
+    name: Career history
+    if: inputs.source == 'careers' && inputs.league == 'nba'
+    runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', vars.STATS_RUNNER_LABEL)) }}
+    environment: lakehouse
+    timeout-minutes: 30
+    concurrency:
+      group: stats-nba
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-uv
+      - name: Land
+        id: land
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_INGEST_TOKEN || secrets.DATABRICKS_TOKEN }}
+        run: |
+          set -o pipefail
+          uv run fs-ingest land stats --history --league nba --backend volume 2>&1 | tee land.log
+      - name: Report
+        if: always()
+        uses: ./.github/actions/incident
+        with:
+          token: ${{ github.token }}
+          title: "Backfill failure: career history"
           outcome: ${{ steps.land.outcome }}
