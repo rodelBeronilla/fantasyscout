@@ -33,6 +33,16 @@ def test_the_plan_takes_the_seasons_asked_for_from_every_feed(tmp_path: Path) ->
     ]
 
 
+def test_the_whole_landing_is_listed_the_same_whatever_the_workers(tmp_path: Path) -> None:
+    volume = _volume(tmp_path / "volume")
+    one = plan(volume, ["nba", "wnba"], ["all"], ops=True, sidecars=False)
+    many = plan(volume, ["nba", "wnba"], ["all"], ops=True, sidecars=False, workers=8)
+    assert one == many
+    # every payload of both leagues and the run log; no index, no sidecar
+    assert [f.name for f in many].count("regular.json") == 3 and len(many) == 5
+    assert "landing/_ops/ingest_log/2024-04-15/run.json" in {f.as_posix() for f in many}
+
+
 def test_a_sync_copies_once_and_counts_what_the_volume_lost(tmp_path: Path) -> None:
     volume = _volume(tmp_path / "volume")
     out = tmp_path / "mirror"
