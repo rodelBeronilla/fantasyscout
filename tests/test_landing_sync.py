@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
+from typing import ClassVar
+
+import pytest
 
 from ingest.store import LocalBackend
 from ops.landing_sync import plan, sync
@@ -41,6 +44,30 @@ def test_the_whole_landing_is_listed_the_same_whatever_the_workers(tmp_path: Pat
     # every payload of both leagues and the run log; no index, no sidecar
     assert [f.name for f in many].count("regular.json") == 3 and len(many) == 5
     assert "landing/_ops/ingest_log/2024-04-15/run.json" in {f.as_posix() for f in many}
+
+
+def test_a_rate_limited_listing_is_asked_again_and_never_left_out(tmp_path: Path) -> None:
+    volume = _volume(tmp_path / "volume")
+    whole = plan(volume, ["nba"], ["all"])
+
+    class Limited(LocalBackend):
+        refusals: ClassVar[dict[str, int]] = {}
+        most = 2
+
+        def list_directory(self, directory: PurePosixPath) -> list[tuple[PurePosixPath, bool]]:
+            seen = self.refusals.get(directory.as_posix(), 0)
+            if seen < self.most:
+                self.refusals[directory.as_posix()] = seen + 1
+                raise RuntimeError("HTTP 429")
+            return super().list_directory(directory)
+
+    pauses: list[float] = []
+    limited = Limited(tmp_path / "volume")
+    assert plan(limited, ["nba"], ["all"], workers=4, sleep=pauses.append) == whole
+    assert set(pauses) == {30.0, 60.0}
+    Limited.refusals, Limited.most = {}, 99
+    with pytest.raises(RuntimeError, match="429"):
+        plan(limited, ["nba"], ["all"], workers=4, sleep=pauses.append)
 
 
 def test_a_sync_copies_once_and_counts_what_the_volume_lost(tmp_path: Path) -> None:
