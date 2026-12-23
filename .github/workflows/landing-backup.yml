@@ -1,0 +1,64 @@
+name: Back up the landing
+
+# A second copy of the raw landing data on the home machine's disk (#1149). The Databricks volume is
+# the only other copy, and the observed-only feeds (statuses, ownership, news, waiver trends) cannot
+# be fetched again. It runs on the home runner, whose /backup is a folder of the host
+# (infra/runner/compose.yml), and copies what is not there yet through the Files API, which needs no
+# SQL warehouse. It never deletes: a payload the volume loses stays in the copy. Nothing is uploaded.
+# How to restore: docs/runbooks/deploy-rollback.md, "Restore from backup".
+
+on:
+  schedule:
+    # daily, after the morning ingest (04:30 Eastern) has landed
+    - cron: "47 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: landing-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Copy the landing to the home disk
+    if: vars.STATS_RUNNER_LABEL != ''
+    runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', vars.STATS_RUNNER_LABEL)) }}
+    # the first run copies everything; later ones list the volume and copy the day
+    timeout-minutes: 350
+    environment: lakehouse
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-uv
+      # without the mount the copy would land inside the container and look like a backup
+      - name: The host's folder is mounted, with room to spare
+        id: disk
+        run: |
+          set -o pipefail
+          mountpoint -q /backup || { echo "::error::/backup is not mounted: recreate the runners (infra/runner/README.md, The backup folder)" | tee land.log; exit 1; }
+          free=$(df --output=avail -BG /backup | tail -1 | tr -dc 0-9)
+          echo "free on the host's disk: ${free} GB" | tee land.log
+          [ "$free" -ge 30 ] || { echo "::error::less than 30 GB free: not copying" | tee -a land.log; exit 1; }
+      - name: Copy what is not there yet
+        id: copy
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_INGEST_TOKEN || secrets.DATABRICKS_TOKEN }}
+        run: |
+          set -o pipefail
+          uv run python -m ops.landing_sync --league nba --league wnba --season all --ops \
+            --out /backup --workers 8 2>&1 | tee -a land.log
+          date -u +%FT%TZ > /backup/last-complete.txt
+      - name: Report
+        if: always()
+        uses: ./.github/actions/incident
+        with:
+          title: "Landing backup failure"
+          area: area:ops
+          outcome: ${{ steps.disk.outcome == 'success' && steps.copy.outcome == 'success' && 'success' || 'failure' }}
+          detail: "The daily copy of the raw landing to the home machine did not finish. The Databricks volume is the only up-to-date copy until it does; the next complete run closes this."
+          token: ${{ github.token }}

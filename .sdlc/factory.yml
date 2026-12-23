@@ -37,7 +37,7 @@ backup:
   what:
     - "Databricks volume /Volumes/fantasyscout/raw/landing (raw landing; observed-only feeds cannot be fetched again)"
     - "R2 fantasyscout-data builds/ (seven kept; rebuildable from the landing)"
-  max_age_hours: null             # TBD: no backup of the landing exists (#1149, question for the owner)
+  max_age_hours: 30               # landing-backup.yml, daily, to the home machine's disk (#1149)
   restore_tested: null            # never
   rebuildable_from: landing       # published builds only; the landing itself is not rebuildable
 scheduled:                        # live on the home machine, not in this repo's control; see .sdlc/state.md "Live-only settings"
