@@ -71,6 +71,8 @@ services:
       FS_AI_URL: http://ai:11434
     volumes:
       - runner-state:/home/runner
+      # the second copy of the raw landing (landing-backup.yml, #1149): the one host folder mounted
+      - ${LANDING_BACKUP_DIR:-${USERPROFILE:-${HOME}}/fantasyscout-landing-backup}:/backup
     networks:
       - runner-1-net
     depends_on:
@@ -95,6 +97,7 @@ services:
       FS_AI_URL: http://ai:11434
     volumes:
       - runner-state-2:/home/runner
+      - ${LANDING_BACKUP_DIR:-${USERPROFILE:-${HOME}}/fantasyscout-landing-backup}:/backup
     networks:
       - runner-2-net
     depends_on:
