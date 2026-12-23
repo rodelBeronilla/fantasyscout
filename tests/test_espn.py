@@ -90,6 +90,34 @@ def test_team_ids_from_teams_fixture() -> None:
     assert len(ids) == 2 and ids == sorted(ids)
 
 
+def test_depth_charts_land_for_every_nba_team_and_no_wnba_team(tmp_path: Path) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        name = request.url.path.rsplit("/", 1)[-1]
+        asked.append(request.url.path)
+        return httpx.Response(200, content=fixture(name))
+
+    client = ThrottledClient(
+        Throttle(max_retries=0),
+        transport=httpx.MockTransport(handler),
+        sleep=lambda _: None,
+        clock=lambda: 0.0,
+    )
+    now = datetime(2026, 12, 23, 12, tzinfo=UTC)
+    landing = Landing(LocalBackend(tmp_path), ingest_date=now.date())
+    day = date(2026, 9, 24)
+    run = EspnIngestor(client, landing, EspnPlanner("nba", "2026-27"), now=now).run(
+        since=day, until=day
+    )
+    assert run.ok, run.failures
+    teams = set(team_ids_from_teams(fixture("teams")))
+    folder = tmp_path / "landing/espn/depthcharts/nba/2026-27/2026-12-23"
+    assert teams and {p.stem for p in folder.glob("*.json") if ".meta" not in p.name} == teams
+    assert sum(path.endswith("/depthcharts") for path in asked) == len(teams)
+    assert EspnPlanner("wnba", "2026").depth_chart_requests("14") == []
+
+
 def test_run_lands_scoreboards_summaries_rosters_and_injuries(tmp_path: Path) -> None:
     now = datetime(2026, 10, 27, 12, tzinfo=UTC)
     planner = EspnPlanner("wnba", "2026")
