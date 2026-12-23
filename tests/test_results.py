@@ -105,8 +105,15 @@ def test_rows_carry_severity_and_tested_models(tmp_path: Path) -> None:
 def test_gate_passes_with_warns_only(tmp_path: Path) -> None:
     gate = decide(load_rows(artifacts(tmp_path), engine="duckdb", git_sha="abc", run_at=RUN_AT))
     assert gate == Gate(
-        True, 0, 1, 0, "all error-severity checks passed; 1 warn-severity check(s) flagged"
+        True, 0, 1, 0, "all error-severity checks passed; 1 check(s) flagged as warnings"
     )
+
+
+def test_an_error_check_under_its_threshold_warns_and_publishes(tmp_path: Path) -> None:
+    """dbt ends an error-severity check as a warn while it is under its error_if (#1182)."""
+    target = artifacts(tmp_path, closure_status="warn")
+    gate = decide(load_rows(target, engine="duckdb", git_sha="abc", run_at=RUN_AT))
+    assert gate.passed and gate.error_failures == 0 and gate.warn_failures == 2
 
 
 def test_gate_blocks_on_error_severity_failure(tmp_path: Path) -> None:
