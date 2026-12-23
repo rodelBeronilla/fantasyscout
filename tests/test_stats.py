@@ -495,12 +495,16 @@ def test_a_correction_the_box_score_does_not_have_yet_is_asked_for_once_a_day(
     assert all(again.get(e) == 1 for e in PER_GAME), again
 
 
-def test_a_correction_is_looked_for_only_in_the_last_two_weeks(tmp_path: Path) -> None:
+def test_a_correction_is_looked_for_over_the_whole_season(tmp_path: Path) -> None:
+    """The league corrected a game of 2026-10-23 six weeks later, and publishing stopped (#1187)."""
     for day in (date(2026, 9, 25), date(2026, 9, 26)):
         run_stats(tmp_path, day, gamelog_matching_the_box())
-    after = gamelog_matching_the_box(box_with_one_more("blocks"))
-    late = run_stats(tmp_path, date(2026, 10, 20), after, since=date(2026, 10, 14))
-    assert not any(late.get(e) for e in PER_GAME), "an older game is the resettle sweep's job"
+    corrected_box = box_with_one_more("blocks")
+    after = gamelog_matching_the_box(corrected_box)
+    late = run_stats(
+        tmp_path, date(2026, 11, 10), after, box_game=corrected_box, since=date(2026, 11, 3)
+    )
+    assert all(late.get(e) == 1 for e in PER_GAME), late
 
 
 def test_usage_and_misc_game_logs_are_one_call_per_season_in_both_leagues() -> None:
