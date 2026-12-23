@@ -5,7 +5,7 @@
     uv run python -m ops.fallback compare --candidate site
     uv run python -m ops.fallback carry-back
 
-The Build fallback workflow mirrors the landing volume to a hosted runner (``ops.landing_sync``,
+The Build on DuckDB workflow mirrors the landing volume to a hosted runner (``ops.landing_sync``,
 the Files API, no warehouse), builds every model on DuckDB, runs the same gate and quality checks,
 and publishes through the same export. A full DuckDB build rebuilds everything from the landing
 except the ledgers a rebuild cannot recreate: ``gold.fct_board_history`` (``full_refresh=false``)

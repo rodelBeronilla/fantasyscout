@@ -1,7 +1,7 @@
 # 0032. A second road: build on DuckDB when the warehouse refuses
 
 Date: 2026-11-16
-Status: Proposed (#989)
+Status: Accepted (#989). *Since 2026-12-23 DuckDB is the main road, not the fallback: ADR 0033.*
 
 ## Context
 

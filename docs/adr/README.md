@@ -15,7 +15,7 @@ One record per real decision, written when the decision is made. Numbered; a lat
 | [0010](0010-availability-calibration.md) | Availability calibration | 2026-10-30 | Accepted | none: moved from ADR 0003 on 2026-11-01, text unchanged |  |
 | [0011](0011-streamers-sort.md) | Streamers sort | 2026-10-30 | Accepted | none: moved from ADR 0003 on 2026-11-01, text unchanged |  |
 | [0012](0012-signals-tested-and-not-built.md) | Signals tested and not built | 2026-10-30 | Accepted | none: moved from ADR 0003 on 2026-11-01, text unchanged |  |
-| [0013](0013-where-the-dbt-build-runs.md) | Where the dbt build runs | 2026-11-02 | Accepted | the orchestration row of SPEC.md and docs/architecture.md |  |
+| [0013](0013-where-the-dbt-build-runs.md) | Where the dbt build runs | 2026-11-02 | Superseded by 0033 | the orchestration row of SPEC.md and docs/architecture.md |  |
 | [0014](0014-conventions-and-retention.md) | Platform conventions and retention | 2026-11-02 | Accepted |  |  |
 | [0015](0015-categories-standings-model.md) | A standings model for categories leagues | 2026-11-03 | Accepted |  | 0021 for the spreads |
 | [0016](0016-accounts-for-league-setups.md) | Accounts for league setups | 2026-11-03 | Accepted |  |  |
@@ -34,7 +34,8 @@ One record per real decision, written when the decision is made. Numbered; a lat
 | [0029](0029-points-playoff-odds-judged.md) | A points league's playoff odds: the weekly spread measured, the odds judged | 2026-11-08 | Accepted |  |  |
 | [0030](0030-advanced-stats-in-the-projection.md) | Advanced stats in the projection, each judged walk-forward | 2026-11-08 | Accepted |  |  |
 | [0031](0031-board-value-validated-in-season.md) | Board value, validated in season; preseason value badged until judged | 2026-11-09 | Accepted (by the owner, #936) |  |  |
-| [0032](0032-duckdb-fallback-road.md) | A second road: build on DuckDB when the warehouse refuses | 2026-11-16 | Proposed (#989) |  |  |
+| [0032](0032-duckdb-fallback-road.md) | A second road: build on DuckDB when the warehouse refuses | 2026-11-16 | Accepted (#989) |  |  |
+| [0033](0033-duckdb-main-road.md) | DuckDB is the main road for the build | 2026-12-23 | Accepted | 0013; the "when" of 0032 |  |
 ## Addenda
 A record is not edited after acceptance, but it may grow **addenda**: dated sections that add evidence, record a measurement, or note what happened when the decision met real data. An addendum may not change the decision; a changed decision is a new record that says what it supersedes, and the old record gets a one-line pointer where the superseded text stands (in italics, so the original reads as written). When a record's addenda become a subject of their own, they move to a new record with the text unchanged and a pointer left behind; the new record's header says `Moved from:` instead of `Supersedes:`, because a move changes no decision. ADR 0003 did this on 2026-11-01 (0009 to 0012).
 Template:
