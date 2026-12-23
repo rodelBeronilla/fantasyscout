@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from typing import Literal
 
@@ -65,12 +65,55 @@ _SHOTCHART_DEFAULTS = {
 # season and season type each, both leagues.
 GAMELOG_MEASURES = ("Advanced", "Usage", "Misc")
 
+# NBA only while the WNBA is on hold (#1210), one call per season and season type each: how a
+# player's points came about (Scoring: assisted or not, by zone), each team's game lines (pace,
+# four factors, what its opponents did), each player's draft and country, and play types
+# (synergyplaytypes: totals of the season so far, no per-game form, so each day's landing is kept).
+NBA_GAMELOG_MEASURES = ("Scoring",)
+TEAM_GAMELOG_MEASURES = ("Advanced", "Four Factors", "Misc", "Scoring", "Opponent")
+PLAY_TYPES = (
+    "Isolation",
+    "Transition",
+    "PRBallHandler",
+    "PRRollman",
+    "Postup",
+    "Spotup",
+    "Handoff",
+    "Cut",
+    "OffScreen",
+    "OffRebound",
+    "Misc",
+)
+# The source keeps no defensive side of these: it answers with no rows (checked 2026-12-23).
+OFFENSE_ONLY_PLAYS = frozenset({"Transition", "Cut", "OffRebound", "Misc"})
+PLAY_TYPES_FIRST_SEASON = 2015
+
 # Player tracking (leaguedashptstats) and hustle (leaguehustlestatsplayer) have no per-game or
 # season-of-games form, so they are fetched one game date at a time (DateFrom = DateTo): one row
 # per player who played that day. The WNBA host answers with no rows, so they are planned for the
 # NBA only. Checked 2026-10-30: tracking has rows from 2013-14; hustle from 2015-16 (a few games
 # that season, every game from 2016-17).
-TRACKING_MEASURES = ("Passing", "Rebounding", "Possessions", "Drives", "SpeedDistance")
+TRACKING_MEASURES = (
+    "Passing",
+    "Rebounding",
+    "Possessions",
+    "Drives",
+    "SpeedDistance",
+    "CatchShoot",
+    "PullUpShot",
+    "Defense",
+    "PostTouch",
+    "ElbowTouch",
+    "PaintTouch",
+)
+# By game date as well: shots by how close the defender was, and shooting allowed as the defender.
+DEFENDER_DISTANCES = {
+    "very-tight": "0-2 Feet - Very Tight",
+    "tight": "2-4 Feet - Tight",
+    "open": "4-6 Feet - Open",
+    "wide-open": "6+ Feet - Wide Open",
+}
+DEFENDED_SHOTS = {"overall": "Overall", "three": "3 Pointers", "rim": "Less Than 6Ft"}
 TRACKING_FIRST_SEASON = 2013
 HUSTLE_FIRST_SEASON = 2015
 
@@ -165,6 +208,7 @@ class StatsPlanner:
             ),
             self.gamelog_request(),
             *(self.player_gamelogs_request(measure) for measure in GAMELOG_MEASURES),
+            *self.nba_season_requests(),
             # Standings: playoff position, clinched and eliminated teams (playoff stakes).
             Request(
                 "leaguestandingsv3",
@@ -211,6 +255,69 @@ class StatsPlanner:
             },
         )
 
+    def nba_season_requests(self) -> list[Request]:
+        """What else explains a season, NBA only: scoring, teams, bio, draft and play types."""
+        if self.league != "nba":
+            return []
+        season_type = _slug(self.season_type)
+        logs = [self.player_gamelogs_request(measure) for measure in NBA_GAMELOG_MEASURES]
+        teams = [
+            replace(
+                self.player_gamelogs_request(measure),
+                endpoint="teamgamelogs",
+                key=f"{measure.lower().replace(' ', '-')}-{season_type}",
+            )
+            for measure in TEAM_GAMELOG_MEASURES
+        ]
+        play_types = [
+            Request(
+                "synergyplaytypes",
+                f"{play_type.lower()}-{side}-{season_type}",
+                {
+                    "LeagueID": self.league_id,
+                    "PerMode": "Totals",
+                    "PlayType": play_type,
+                    "PlayerOrTeam": "P",
+                    "SeasonType": self.season_type,
+                    "SeasonYear": self.season,
+                    "TypeGrouping": side,
+                },
+            )
+            for play_type in PLAY_TYPES
+            for side in ("offensive", "defensive")
+            if int(self.season[:4]) >= PLAY_TYPES_FIRST_SEASON
+            and not (side == "defensive" and play_type in OFFENSE_ONLY_PLAYS)
+        ]
+        return [
+            *logs,
+            *teams,
+            Request(
+                "leaguedashplayerbiostats",
+                season_type,
+                {
+                    **_DASHBOARD_DEFAULTS,
+                    "LeagueID": self.league_id,
+                    "Season": self.season,
+                    "SeasonType": self.season_type,
+                },
+            ),
+            Request(
+                "drafthistory",
+                "all",
+                {
+                    "College": "",
+                    "LeagueID": self.league_id,
+                    "OverallPick": "",
+                    "RoundNum": "",
+                    "RoundPick": "",
+                    "Season": "",
+                    "TeamID": "0",
+                    "TopX": "",
+                },
+            ),
+            *play_types,
+        ]
+
     def day_requests(self, day: date) -> list[Request]:
         """Tracking and hustle totals for one game date, NBA only; keys like passing-2026-01-15."""
         if self.league != "nba":
@@ -239,6 +346,30 @@ class StatsPlanner:
                     },
                 )
                 for measure in TRACKING_MEASURES
+            )
+            requests.extend(
+                Request(
+                    "leaguedashplayerptshot",
+                    f"{name}-{day.isoformat()}",
+                    {
+                        **common,
+                        "CloseDefDistRange": distance,
+                        "DribbleRange": "",
+                        "GeneralRange": "",
+                        "ShotDistRange": "",
+                        "StarterBench": "",
+                        "TouchTimeRange": "",
+                    },
+                )
+                for name, distance in DEFENDER_DISTANCES.items()
+            )
+            requests.extend(
+                Request(
+                    "leaguedashptdefend",
+                    f"{name}-{day.isoformat()}",
+                    {**common, "DefenseCategory": category, "StarterBench": ""},
+                )
+                for name, category in DEFENDED_SHOTS.items()
             )
         if start_year >= HUSTLE_FIRST_SEASON:
             requests.append(
