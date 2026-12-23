@@ -148,6 +148,21 @@ def test_planner_requests_have_stable_keys_and_required_params() -> None:
     assert StatsPlanner("nba", "2025-26", "Playoffs").gamelog_request().key == "team-playoffs"
 
 
+def test_the_nba_also_plans_what_explains_a_game() -> None:
+    """Stints, inactives and matchups: one call per game each, NBA only, from 2017-18 (#1210)."""
+    context = {"gamerotation", "boxscoresummaryv3", "boxscorematchupsv3"}
+    game = {r.endpoint: r for r in StatsPlanner("nba", "2026-27").game_requests("0022600385")}
+    assert context <= set(game)
+    assert all(game[e].key == game[e].params["GameID"] == "0022600385" for e in context)
+    assert all(game[e].params["LeagueID"] == "00" for e in context)
+    # the correction check reads the first request's payload as the box score
+    first = StatsPlanner("nba", "2026-27").game_requests("0022600385")[0]
+    assert first.endpoint == "boxscoretraditionalv3"
+    before = {r.endpoint for r in StatsPlanner("nba", "2016-17").game_requests("0021600385")}
+    wnba = {r.endpoint for r in StatsPlanner("wnba", "2026").game_requests("1022600330")}
+    assert not context & (before | wnba)
+
+
 def test_parse_result_set_zips_headers_and_rows() -> None:
     rows = parse_result_set(fixture("leaguegamelog"))
     assert rows and {"GAME_ID", "GAME_DATE", "TEAM_ID", "PTS"} <= set(rows[0])

@@ -24,7 +24,7 @@ def _json(body: bytes) -> Any:
 
 
 def stats_box_complete(body: bytes) -> bool:
-    """Both teams have players in the traditional or advanced box score."""
+    """Both teams have players in the payload's ``boxScore*`` object."""
     data = _json(body)
     if not isinstance(data, dict):
         return False
@@ -56,6 +56,15 @@ def stats_rows_complete(body: bytes) -> bool:
     return isinstance(first, dict) and bool(first.get("rowSet"))
 
 
+def stats_rotation_complete(body: bytes) -> bool:
+    """Both teams have stints (gamerotation answers one row set per team)."""
+    data = _json(body)
+    sets = data.get("resultSets") if isinstance(data, dict) else None
+    if not isinstance(sets, list) or len(sets) < 2:
+        return False
+    return all(isinstance(team, dict) and bool(team.get("rowSet")) for team in sets)
+
+
 def espn_summary_complete(body: bytes) -> bool:
     """The summary's box score has both teams' player statistics."""
     data = _json(body)
@@ -71,6 +80,9 @@ STATS: dict[str, Callable[[bytes], bool]] = {
     "boxscoreadvancedv3": stats_box_complete,
     "playbyplayv3": stats_playbyplay_complete,
     "shotchartdetail": stats_rows_complete,
+    "gamerotation": stats_rotation_complete,
+    "boxscoresummaryv3": stats_box_complete,
+    "boxscorematchupsv3": stats_box_complete,
 }
 ESPN: dict[str, Callable[[bytes], bool]] = {"summary": espn_summary_complete}
 
