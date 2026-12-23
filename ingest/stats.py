@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from ingest import complete
@@ -379,9 +379,6 @@ CLOSURE_STATS = (
     ("BLK", "blocks"),
     ("PF", "foulsPersonal"),
 )
-# How far back a landed game is held against the game log. The league posts stat corrections
-# in the days after a game; anything older is for the resettle sweep.
-CORRECTION_DAYS = 14
 
 Totals = tuple[int, ...]
 
@@ -583,19 +580,17 @@ class StatsIngestor:
             self._try(request, summary)
 
     def _corrected(self, gamelog_body: bytes, until: date | None) -> list[GameRef]:
-        """Recent games whose landed box score the game log has moved past (a stat correction).
+        """The season's games whose landed box score the game log has moved past (a correction).
 
-        Looked for over the last ``CORRECTION_DAYS`` days whatever the run's window, since a
-        correction can be posted after a game has left it. A box score that cannot be read is
-        left alone: the check must never fail the run.
+        Looked for over the whole season whatever the run's window: the league has corrected a
+        game six weeks after it was played (#1187), and one game that does not add up closes the
+        publish gate. Only landed files are read, so a game costs requests only when it differs.
+        A box score that cannot be read is left alone: the check must never fail the run.
         """
-        today = self._clock().date()
-        recent = games_in_window(
-            gamelog_body, since=today - timedelta(days=CORRECTION_DAYS), until=until
-        )
+        played = games_in_window(gamelog_body, until=until)
         log_totals = gamelog_team_totals(gamelog_body)
         behind: list[GameRef] = []
-        for game in recent:
+        for game in played:
             box = self.planner.game_requests(game.game_id)[0]
             scope = Scope(SOURCE, box.endpoint, self.planner.league, self.planner.season)
             try:
