@@ -67,6 +67,7 @@ ENDPOINT_DIRS: dict[str, tuple[str, ...]] = {
         "summary",
         "teams",
         "roster",
+        "depthcharts",
         "injuries",
         "transactions",
         "fantasy_players",

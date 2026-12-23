@@ -64,6 +64,13 @@ class EspnPlanner:
     def roster_request(team_id: str) -> Request:
         return Request("roster", team_id, f"teams/{team_id}/roster")
 
+    def depth_chart_requests(self, team_id: str) -> list[Request]:
+        """The order a team lists its players in at each position, NBA only while the WNBA is on
+        hold (#1210). A snapshot of today: a day not landed cannot be fetched later."""
+        if self.league != "nba":
+            return []
+        return [Request("depthcharts", team_id, f"teams/{team_id}/depthcharts")]
+
     @staticmethod
     def injuries_request() -> Request:
         return Request("injuries", "league", "injuries")
@@ -252,4 +259,6 @@ class EspnIngestor:
             team_ids: Iterable[str] = team_ids_from_teams(teams_body) if teams_body else ()
             for team_id in team_ids:
                 self._try(self.planner.roster_request(team_id), summary)
+                for request in self.planner.depth_chart_requests(team_id):
+                    self._try(request, summary)
         self._try(self.planner.injuries_request(), summary)
