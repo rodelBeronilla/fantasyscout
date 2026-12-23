@@ -1,0 +1,215 @@
+{
+ "resource": "gamerotation",
+ "parameters": {
+  "GameID": "0022600385",
+  "LeagueID": "00"
+ },
+ "resultSets": [
+  {
+   "name": "AwayTeam",
+   "headers": [
+    "GAME_ID",
+    "TEAM_ID",
+    "TEAM_CITY",
+    "TEAM_NAME",
+    "PERSON_ID",
+    "PLAYER_FIRST",
+    "PLAYER_LAST",
+    "IN_TIME_REAL",
+    "OUT_TIME_REAL",
+    "PLAYER_PTS",
+    "PT_DIFF",
+    "USG_PCT"
+   ],
+   "rowSet": [
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     201572,
+     "Brook",
+     "Lopez",
+     0.0,
+     4410.0,
+     9,
+     7.0,
+     0.267
+    ],
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     201572,
+     "Brook",
+     "Lopez",
+     9080.0,
+     10970.0,
+     0,
+     2.0,
+     0.143
+    ],
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     201572,
+     "Brook",
+     "Lopez",
+     14400.0,
+     18690.0,
+     0,
+     -12.0,
+     0.111
+    ],
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     1627742,
+     "Brandon",
+     "Ingram",
+     0.0,
+     5130.0,
+     5,
+     6.0,
+     0.222
+    ],
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     1629618,
+     "Jalen",
+     "Pickett",
+     19670.0,
+     24480.0,
+     3,
+     0.0,
+     0.222
+    ],
+    [
+     "0022600385",
+     1610612746,
+     "LA Clippers",
+     "Clippers",
+     1629618,
+     "Jalen",
+     "Pickett",
+     26550.0,
+     28800.0,
+     5,
+     5.0,
+     0.417
+    ]
+   ]
+  },
+  {
+   "name": "HomeTeam",
+   "headers": [
+    "GAME_ID",
+    "TEAM_ID",
+    "TEAM_CITY",
+    "TEAM_NAME",
+    "PERSON_ID",
+    "PLAYER_FIRST",
+    "PLAYER_LAST",
+    "IN_TIME_REAL",
+    "OUT_TIME_REAL",
+    "PLAYER_PTS",
+    "PT_DIFF",
+    "USG_PCT"
+   ],
+   "rowSet": [
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     202691,
+     "Klay",
+     "Thompson",
+     0.0,
+     5130.0,
+     2,
+     -6.0,
+     0.182
+    ],
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     202691,
+     "Klay",
+     "Thompson",
+     10450.0,
+     19670.0,
+     9,
+     15.0,
+     0.154
+    ],
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     202691,
+     "Klay",
+     "Thompson",
+     25690.0,
+     27660.0,
+     3,
+     9.0,
+     0.111
+    ],
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     203501,
+     "Tim",
+     "Hardaway Jr.",
+     5130.0,
+     10450.0,
+     10,
+     6.0,
+     0.364
+    ],
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     203501,
+     "Tim",
+     "Hardaway Jr.",
+     19670.0,
+     25690.0,
+     4,
+     -3.0,
+     0.179
+    ],
+    [
+     "0022600385",
+     1610612748,
+     "Miami",
+     "Heat",
+     203507,
+     "Giannis",
+     "Antetokounmpo",
+     0.0,
+     6510.0,
+     13,
+     -8.0,
+     0.385
+    ]
+   ]
+  }
+ ]
+}

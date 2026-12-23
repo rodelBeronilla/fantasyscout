@@ -73,6 +73,12 @@ GAMELOG_MEASURES = ("Advanced", "Usage", "Misc")
 TRACKING_MEASURES = ("Passing", "Rebounding", "Possessions", "Drives", "SpeedDistance")
 TRACKING_FIRST_SEASON = 2013
 HUSTLE_FIRST_SEASON = 2015
+
+# What explains a player's game (#1210), one call per game each: every stint on the floor
+# (gamerotation), who was inactive (boxscoresummaryv3) and who guarded whom (boxscorematchupsv3).
+# NBA only while the WNBA is on hold. Sampled 2026-12-23: all three have values from 2017-18.
+CONTEXT_ENDPOINTS = ("gamerotation", "boxscoresummaryv3", "boxscorematchupsv3")
+CONTEXT_FIRST_SEASON = 2017
 _DASHBOARD_DEFAULTS = {
     "College": "",
     "Conference": "",
@@ -281,6 +287,17 @@ class StatsPlanner:
         ]
         if self.shots_scope == "game":
             requests.append(self._shot_request(game_id, game_id=game_id, team_id="0"))
+        if self.league == "nba" and int(self.season[:4]) >= CONTEXT_FIRST_SEASON:
+            requests.extend(
+                Request(
+                    endpoint,
+                    game_id,
+                    v3
+                    if endpoint == "boxscorematchupsv3"
+                    else {"GameID": game_id, "LeagueID": self.league_id},
+                )
+                for endpoint in CONTEXT_ENDPOINTS
+            )
         return requests
 
     def _shot_request(self, key: str, *, game_id: str, team_id: str) -> Request:
