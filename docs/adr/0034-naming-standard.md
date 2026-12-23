@@ -1,7 +1,7 @@
 # 0034. One naming standard for tables and columns
 
 Date: 2026-12-23
-Status: Proposed (the owner asked for a standard; accepted when he approves the pull request)
+Status: Accepted (the owner, 2026-12-23)
 
 ## Context
 
