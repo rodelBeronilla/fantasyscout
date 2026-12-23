@@ -2,14 +2,14 @@
 # workflows late or drops them (docs/runbook.md, "Publish SLA and the watchdog"). The GitHub cron
 # stays as the fallback; a second ingest on the same day lands nothing new.
 #
-# Run by four Task Scheduler tasks (infra/host/README.md): "FantasyScout morning ingest"
-# (-Source both) and the three report runs (-Source reports). Each run appends one line to
+# Run by five Task Scheduler tasks (infra/host/README.md): "FantasyScout morning ingest"
+# (-Source both), the three report runs (-Source reports) and the night box scores (-Source stats). Each run appends one line to
 # dispatch-ingest.log beside this script; that log, not the task's last result, says how it went.
 #
 # The tasks start this under `conhost.exe --headless`, so no console window flashes over a
 # fullscreen application (#985). Ending such a task ends conhost but not this script, so the
 # script keeps its own deadline on the one call that can hang.
-param([ValidateSet('both', 'reports')][string]$Source = 'both', [int]$TimeoutSeconds = 120)
+param([ValidateSet('both', 'reports', 'stats')][string]$Source = 'both', [int]$TimeoutSeconds = 120)
 $log = Join-Path $PSScriptRoot 'dispatch-ingest.log'
 $gh = 'C:\Program Files\GitHub CLI\gh.exe'
 $stamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + 'Z'
