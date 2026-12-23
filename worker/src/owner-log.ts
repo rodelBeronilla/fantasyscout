@@ -4,7 +4,7 @@
  * one file a day (the Eastern date) under PRIVATE_PREFIX, which the public data route never
  * serves. Only the owner's session cookie opens these routes; CI's reader key does not.
  *
- *   POST   /api/owner/log  -> append one event (a page opened, an import, a call shown), or a
+ *   POST   /api/owner/log  -> (at most 64 KiB a request, 120 requests a minute) append one event (a page opened, an import, a call shown), or a
  *                              batch of the owner preview's calls (#1056), answered call by call
  *   GET    /api/owner/log  -> download every day's file, oldest first, as one JSON Lines file
  *   DELETE /api/owner/log  -> delete every day's file
@@ -47,8 +47,26 @@ export function easternDay(ms: number): string {
 }
 
 const DAY_MS = 86_400_000;
-/** How often a batch reads and writes again after losing a race: every writer at once but one wins each round. */
-const BATCH_TRIES = 8;
+/** How often a write reads and writes again after losing a race: every writer at once but one wins each round. */
+const BATCH_TRIES = 16;
+
+/**
+ * How often the log may be written: this many POSTs a minute, answered 429 beyond it. Counted per
+ * Worker instance, so it bounds a runaway page, not a determined caller (only the owner's cookie
+ * opens the route, and a day's file stops at MAX_DAY_BYTES in any case).
+ */
+const WRITE_LIMIT_PER_MINUTE = 120;
+let rate = { minute: -1, count: 0 };
+function overRate(now: number): boolean {
+  const minute = Math.floor(now / 60_000);
+  if (rate.minute !== minute) rate = { minute, count: 0 };
+  rate.count += 1;
+  return rate.count > WRITE_LIMIT_PER_MINUTE;
+}
+
+/** A page's key for one event, sent again unchanged when it retries: the Worker stores the event once under it. */
+const ID_HEADER = 'idempotency-key';
+const ID_SHAPE = /^[\w-]{8,64}$/;
 
 /**
  * Stores a batch of the owner preview's calls (#1056) in one write to the day's calls file, beside
@@ -93,14 +111,24 @@ async function logKeys(env: OwnerLogEnv): Promise<string[]> {
   return keys.sort();
 }
 
-/** Appends a line to the day's file; R2 has no append, so a write that lost a race is tried again. */
-async function append(env: OwnerLogEnv, key: string, line: string): Promise<'ok' | 'full' | 'busy'> {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+/**
+ * Appends an event to the day's file; R2 has no append, so the file is created only if absent and
+ * replaced only if unchanged since it was read, and a write that lost the race waits a moment and
+ * reads again. Answers 'busy' (never ok) when it never won. An event whose id is in the file
+ * already is not written twice.
+ */
+async function append(env: OwnerLogEnv, key: string, event: Record<string, unknown>, id: string | null): Promise<'ok' | 'full' | 'busy'> {
+  const line = `${JSON.stringify(id ? { ...event, id } : event)}\n`;
+  for (let attempt = 0; attempt < BATCH_TRIES; attempt += 1) {
+    if (attempt > 0) await new Promise((done) => setTimeout(done, Math.random() * 20 * attempt));
     const current = await env.DATA.get(key);
     const before = current ? await current.text() : '';
+    if (id && before.includes(`"id":"${id}"`)) return 'ok';
     if (before.length + line.length > MAX_DAY_BYTES) return 'full';
-    const options: R2PutOptions = { httpMetadata: { contentType: 'application/x-ndjson' } };
-    if (current) options.onlyIf = { etagMatches: current.etag };
+    const options: R2PutOptions = {
+      httpMetadata: { contentType: 'application/x-ndjson' },
+      onlyIf: current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' },
+    };
     if (await env.DATA.put(key, before + line, options)) return 'ok';
   }
   return 'busy';
@@ -119,6 +147,11 @@ export async function handleOwnerLog(request: Request, env: OwnerLogEnv, now = D
   }
 
   if (request.method === 'POST') {
+    if (overRate(now)) {
+      const limited = json(429, { error: `at most ${WRITE_LIMIT_PER_MINUTE} writes a minute` });
+      limited.headers.set('retry-after', '60');
+      return limited;
+    }
     if (!(request.headers.get('content-type') ?? '').includes('application/json')) return json(415, { error: 'JSON only' });
     if (Number(request.headers.get('content-length') ?? 0) > MAX_EVENT_BYTES) return json(413, { error: 'event too large' });
     const body = await request.text();
@@ -133,7 +166,9 @@ export async function handleOwnerLog(request: Request, env: OwnerLogEnv, now = D
     const event = validEvent(parsed);
     if (!event) return json(400, { error: 'expected a page, import or call event' });
     const day = easternDay(now);
-    const written = await append(env, `${LOG_PREFIX}${day}.jsonl`, `${JSON.stringify({ at: new Date(now).toISOString(), ...event })}\n`);
+    const id = request.headers.get(ID_HEADER);
+    if (id !== null && !ID_SHAPE.test(id)) return json(400, { error: 'bad idempotency key' });
+    const written = await append(env, `${LOG_PREFIX}${day}.jsonl`, { at: new Date(now).toISOString(), ...event }, id);
     if (written === 'full') return json(413, { error: "today's log is full" });
     if (written === 'busy') return json(503, { error: 'try again' });
     return json(200, { logged: true, day });

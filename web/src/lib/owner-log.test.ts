@@ -59,6 +59,48 @@ describe("the owner's log", () => {
     expect(new Headers(init.headers).get('content-type')).toBe('application/json');
   });
 
+  it('sends a failed write again under the same key, so it is stored once', async () => {
+    vi.useFakeTimers();
+    const { logPage, calls } = await load({ remembered: true, owner: true });
+    const fetchMock = vi.mocked(fetch);
+    const base = fetchMock.getMockImplementation()!;
+    let failures = 2;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/owner/log' && failures-- > 0) {
+        calls.push({ url: String(input), init });
+        return new Response('{}', { status: 503 });
+      }
+      return base(input, init);
+    });
+    const done = logPage('/league/');
+    await vi.runAllTimersAsync();
+    expect(await done).toBe(true);
+    const sent = calls.filter((c) => c.url === '/api/owner/log');
+    expect(sent).toHaveLength(3);
+    expect(new Set(sent.map((c) => new Headers(c.init!.headers).get('idempotency-key'))).size).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it('sends a failed batch of calls again, and shows its results once it is stored', async () => {
+    vi.useFakeTimers();
+    const { logCalls, calls } = await load({ remembered: true, owner: true });
+    const fetchMock = vi.mocked(fetch);
+    const base = fetchMock.getMockImplementation()!;
+    const answers = [new Response('{}', { status: 503 }), new Response('{}', { status: 429 })];
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/owner/log') {
+        calls.push({ url: String(input), init });
+        return answers.shift() ?? Response.json({ results: ['stored'] });
+      }
+      return base(input, init);
+    });
+    const done = logCalls([{ ...CALL, league: 'L' }]);
+    await vi.runAllTimersAsync();
+    expect(await done).toEqual(['stored']);
+    expect(calls.filter((c) => c.url === '/api/owner/log')).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
   it('logs only the fields of a call, nothing extra a caller passes', async () => {
     const { logCall, calls } = await load({ remembered: true, owner: true });
     await logCall({ ...CALL, naive: null, extra: 'x' } as CallShown);

@@ -132,11 +132,14 @@ describe('the owner preview', () => {
       const { logBeforeShowing, ownerPreviewOn, calls, SETTLE_MS } = await load({ switchOn: true, owner: true, answer });
       await ownerPreviewOn();
       const asked = logBeforeShowing([CALL], LEAGUE, '2026-11-20');
-      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      // the one send is tried again, with a pause, before it gives up (owner-log.ts post)
+      await vi.advanceTimersByTimeAsync(SETTLE_MS + 10_000);
       expect(await asked.done, answer).toEqual([false]);
+      const sent = batches(calls).length;
+      expect(sent, answer).toBeLessThanOrEqual(4);
       expect(await logBeforeShowing([CALL], LEAGUE, '2026-11-20').done, answer).toEqual([false]);
-      await vi.advanceTimersByTimeAsync(SETTLE_MS);
-      expect(batches(calls).length, answer).toBeLessThanOrEqual(1);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS + 10_000);
+      expect(batches(calls).length, answer).toBe(sent);
     }
   });
 
