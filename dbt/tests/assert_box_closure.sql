@@ -1,4 +1,4 @@
-{{ config(severity='error', tags=['quality', 'closure']) }}
+{{ config(severity='error', error_if='>10', tags=['quality', 'closure']) }}
 
 -- The player rows of a team-game add up to the team row for every counting stat except
 -- turnovers: the team total includes team turnovers (shot-clock and 8-second violations,
@@ -7,6 +7,11 @@
 -- game's box score settled: the season game log (the team row) is landed again every day, the
 -- box score (the player rows) is not. The ingestor fetches such a game again by itself, and
 -- the `differs` column names the stats that moved.
+--
+-- Up to ten team-games warn and publish: one rebound in one game of 2026-10-23 kept the whole site
+-- on old data for 19 days (#1182). More than ten is a broken feed, not a correction, and blocks.
+-- A total that is missing altogether always blocks: assert_box_totals_present for the team row,
+-- assert_box_arithmetic for the player rows.
 {% set closed = [
     'points', 'field_goals_made', 'field_goals_attempted', 'three_pointers_made',
     'three_pointers_attempted', 'free_throws_made', 'free_throws_attempted', 'rebounds_offensive',
@@ -32,9 +37,7 @@ with player_sums as (
         sum(steals) as steals,
         sum(blocks) as blocks,
         sum(turnovers) as turnovers,
-        sum(fouls_personal) as fouls_personal,
-        -- sum() skips nulls, so a nulled column would shrink a side silently; count them instead
-        sum(case when played and (points is null or field_goals_made is null or field_goals_attempted is null or three_pointers_made is null or three_pointers_attempted is null or free_throws_made is null or free_throws_attempted is null or rebounds_offensive is null or rebounds_defensive is null or rebounds_total is null or assists is null or steals is null or blocks is null or turnovers is null or fouls_personal is null) then 1 else 0 end) as null_stats
+        sum(fouls_personal) as fouls_personal
     from {{ ref('fct_player_game') }}
     group by league, game_id, team_id
 
@@ -60,8 +63,7 @@ select
 from {{ ref('fct_team_game') }} as t
 join player_sums as p
     on p.league = t.league and p.game_id = t.game_id and p.team_id = t.team_id
-where p.null_stats > 0
-    or t.points is null or t.rebounds_total is null or t.assists is null or t.turnovers is null
+where
     {%- for stat in closed %}
-    or t.{{ stat }} <> p.{{ stat }}
+    {{ 'or ' if not loop.first }}t.{{ stat }} <> p.{{ stat }}
     {%- endfor %}

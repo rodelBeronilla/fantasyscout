@@ -35,10 +35,21 @@
    ]
   },
   {
-   "about": "The player rows of a team-game add up to the team row for every counting stat except turnovers: the team total includes team turnovers (shot-clock and 8-second violations, inbound violations) that belong to no player, so turnovers are checked separately (warn_team_turnovers). A row that fails usually means the league corrected a stat after the game's box score settled: the season game log (the team row) is landed again every day, the box score (the player rows) is not. The ingestor fetches such a game again by itself, and the `differs` column names the stats that moved.",
+   "about": "The player rows of a team-game add up to the team row for every counting stat except turnovers: the team total includes team turnovers (shot-clock and 8-second violations, inbound violations) that belong to no player, so turnovers are checked separately (warn_team_turnovers). A row that fails usually means the league corrected a stat after the game's box score settled: the season game log (the team row) is landed again every day, the box score (the player rows) is not. The ingestor fetches such a game again by itself, and the `differs` column names the stats that moved.  Up to ten team-games warn and publish: one rebound in one game of 2026-10-23 kept the whole site on old data for 19 days (#1182). More than ten is a broken feed, not a correction, and blocks. A total that is missing altogether always blocks: assert_box_totals_present for the team row, assert_box_arithmetic for the player rows.",
    "name": "assert_box_closure",
    "reads": [
     "fct_player_game",
+    "fct_team_game"
+   ],
+   "severity": "error",
+   "tags": [
+    "closure"
+   ]
+  },
+  {
+   "about": "Every counting stat of a team row is there. A null compares as neither equal nor different, so assert_box_closure cannot see it, and that check lets a few differences through; a source that dropped or renamed a column must block (#383). The player rows' nulls are assert_box_arithmetic's.",
+   "name": "assert_box_totals_present",
+   "reads": [
     "fct_team_game"
    ],
    "severity": "error",
@@ -22599,6 +22610,7 @@
     {
      "checks": [
       "assert_box_closure",
+      "assert_box_totals_present",
       "warn_minutes_closure",
       "warn_team_turnovers"
      ],

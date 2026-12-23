@@ -139,13 +139,16 @@ def decide(rows: list[ResultRow], selected: str | None = None) -> Gate:
         1 for r in rows if r.is_test and r.status == "fail" and r.severity == "error"
     )
     warn_failures = sum(
-        1 for r in rows if r.is_test and r.status in ("warn", "fail") and r.severity == "warn"
+        1
+        for r in rows
+        # an error-severity check under its error_if threshold also ends as a warn
+        if r.is_test and (r.status == "warn" or (r.status == "fail" and r.severity == "warn"))
     )
     model_errors = sum(1 for r in rows if not r.is_test and r.status == "error")
     test_errors = sum(1 for r in rows if r.is_test and r.status == "error")
     passed = error_failures == 0 and model_errors == 0 and test_errors == 0
     if passed:
-        reason = f"all error-severity checks passed; {warn_failures} warn-severity check(s) flagged"
+        reason = f"all error-severity checks passed; {warn_failures} check(s) flagged as warnings"
     else:
         # A check that errored blocks whatever its severity (it could not say whether the data is
         # sound), so it is named here too, marked as errored: a warn-severity check with a SQL
