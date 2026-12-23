@@ -16,11 +16,11 @@ describe('the Data Health status', () => {
   });
 
   it('names the road that built the build (#989)', () => {
-    expect(buildRoad('duckdb')).toEqual({ label: 'DuckDB fallback (the warehouse was unavailable)', fallback: true });
-    expect(buildRoad('databricks')).toEqual({ label: 'Databricks SQL warehouse', fallback: false });
+    expect(buildRoad('duckdb')).toBe('DuckDB');
+    expect(buildRoad('databricks')).toBe('Databricks SQL warehouse');
     // a build log row from before the column existed ran on the warehouse
-    expect(buildRoad(null).label).toBe('Databricks SQL warehouse');
-    expect(buildRoad(undefined).fallback).toBe(false);
+    expect(buildRoad(null)).toBe('Databricks SQL warehouse');
+    expect(buildRoad(undefined)).toBe('Databricks SQL warehouse');
   });
 
   it('links a runbook section by its GitHub anchor', () => {

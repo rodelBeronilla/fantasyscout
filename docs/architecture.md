@@ -1,6 +1,6 @@
 # Architecture
 
-FantasyScout is three loosely coupled systems: ingestion in GitHub Actions, transformation in Databricks (with DuckDB as a stand-in), and a public app on Cloudflare that only ever reads exported gold data. The warehouse is never exposed to the internet. Everything runs on free tiers.
+FantasyScout is three loosely coupled systems: ingestion in GitHub Actions, transformation on DuckDB over raw data kept in Databricks (ADR 0033), and a public app on Cloudflare that only ever reads exported gold data. The warehouse is never exposed to the internet. Everything runs on free tiers.
 
 ```
  stats.wnba.com / stats.nba.com      ESPN public JSON       NBA injury PDF
@@ -40,7 +40,7 @@ FantasyScout is three loosely coupled systems: ingestion in GitHub Actions, tran
 | Ingestion | Python 3.12, `httpx`, `pydantic`; one module per source; CLI `fs-ingest` | `ingest/` |
 | Orchestration | GitHub Actions: a schedule and the home server's dispatch (`infra/host/`) for the ingest, and the build (dbt, gate, export, promotion) after every completed ingest; the Asset Bundle's Databricks job is the paused fallback, deployed on dispatch only (ADR 0013) | `.github/workflows/`, `bundles/` |
 | Landing (bronze) | Raw JSON as received, pushed to a Unity Catalog volume through the Files API | `ingest/landing.py` defines the layout |
-| Warehouse | Databricks Free Edition: Delta, Unity Catalog, one 2X-Small SQL warehouse | `dbt/` |
+| Warehouse | DuckDB on a GitHub-hosted runner builds every published build (ADR 0033); Databricks Free Edition (Delta, Unity Catalog, one 2X-Small SQL warehouse) holds the raw data and builds by hand | `dbt/` |
 | Transform | dbt Core, `dbt-databricks` target plus a `dbt-duckdb` target for CI; one SQL body per model, adapter-dispatched macros hide the engine differences | `dbt/` |
 | Quality | dbt tests with the spec's severities, singular basketball-logic checks, `ops.test_results` and `ops.publish_gate` written after every build | `dbt/tests/`, `ops/results.py` |
 | Serving | Nightly export of gold to Parquet and JSON on R2 | `export/` |

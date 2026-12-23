@@ -1,17 +1,17 @@
-name: Build fallback
+name: Build on DuckDB
 
-# The second road (#989, ADR 0032): when the SQL warehouse refuses to start, Build lakehouse calls
-# this to build on DuckDB on a GitHub-hosted runner and publish through the same gate. It mirrors
+# The build the site is published from (ADR 0033; the fallback road of ADR 0032 before that): Build
+# lakehouse calls this after every ingest. It builds on DuckDB on a GitHub-hosted runner. It mirrors
 # every season of the landing volume through the Files API (no warehouse time), seeds the ledgers a
 # rebuild cannot recreate (the board history, the gate and build logs) from the newest published
 # build, runs `dbt build` with every quality check, decides the publish gate on the result, and
-# publishes with the same export, notebooks, extract and promotion as the warehouse road. The
+# publishes the export, notebooks, extract and promotion. The
 # exported files never become an artifact: some hold source text (headlines), and artifacts on a
 # public repository are anyone's to download.
 #
 # Modes:
-#   publish  called by Build lakehouse when its warehouse would not start; goes live.
-#   compare  the daily drill, and by hand: the same road without publishing, judged against the
+#   publish  called by Build lakehouse; goes live.
+#   compare  by hand: the same road without publishing, judged against the
 #            warehouse's newest build (row counts, and the board's values to 1e-9). It runs only
 #            when that build is the warehouse's and fresh. A disagreement is reported in the run's
 #            summary and as a warning; it opens no incident (the owner's decision, 2026-11-16: a
@@ -39,9 +39,6 @@ on:
         type: choice
         options: [compare, dry-run]
         default: compare
-  schedule:
-    # the drill, a few hours after the morning build (the home host starts the ingest at 04:30 ET)
-    - cron: "23 13 * * *"
   pull_request:
     paths:
       - .github/workflows/build-fallback.yml
@@ -227,7 +224,11 @@ jobs:
             [ "${step##*:}" = "failure" ] && failed="$failed, ${step%%:*} (failure)"
           done
           if [ -n "$failed" ]; then OUTCOME=failure; else OUTCOME=success; fi
-          DETAIL="The SQL warehouse would not start, so the build ran on DuckDB. Steps: dbt build $S_BUILD, gate $S_GATE, export $S_EXPORT, notebooks $S_NOTEBOOKS, extract $S_EXTRACT, promote $S_PROMOTE, sheet push $S_SHEETS."
+          # The incident names the first step that failed; its area and priority follow from the
+          # name (.github/scripts/incident.py).
+          first="${failed#, }"; first="${first%%,*}"; first="${first% (*}"
+          TITLE="Build failure: ${first:-dbt build}"
+          DETAIL="Built on DuckDB. Steps: dbt build $S_BUILD, gate $S_GATE, export $S_EXPORT, notebooks $S_NOTEBOOKS, extract $S_EXTRACT, promote $S_PROMOTE, sheet push $S_SHEETS."
           [ -n "$failed" ] && DETAIL="Failed: ${failed#, }. $DETAIL"
           echo "$DETAIL"
           # The DuckDB file goes with the runner, so the row is kept in the landing volume too,
@@ -238,14 +239,33 @@ jobs:
           {
             echo "BUILD_OUTCOME=$OUTCOME"
             echo "BUILD_DETAIL=$DETAIL"
+            echo "BUILD_TITLE=$TITLE"
           } >> "$GITHUB_ENV"
       - name: Report
         if: always() && env.MODE == 'publish'
         uses: ./.github/actions/incident
         with:
-          title: "Fallback build failure"
+          title: "${{ env.BUILD_TITLE || 'Build failure: dbt build' }}"
+          close-prefix: "Build failure"
           outcome: ${{ env.BUILD_OUTCOME || 'failure' }}
           detail: ${{ env.BUILD_DETAIL }}
+          token: ${{ github.token }}
+      # A passing build also closes the "no build ran" incidents a cancelled or timed-out ingest
+      # opened (build.yml, cancelled-ingest): the action closes only the issue with the same title,
+      # so each is named here (#413).
+      - name: Close a cancelled-ingest incident
+        if: always() && env.BUILD_OUTCOME == 'success'
+        uses: ./.github/actions/incident
+        with:
+          title: "Ingest cancelled: no build ran"
+          outcome: success
+          token: ${{ github.token }}
+      - name: Close a timed-out-ingest incident
+        if: always() && env.BUILD_OUTCOME == 'success'
+        uses: ./.github/actions/incident
+        with:
+          title: "Ingest timed_out: no build ran"
+          outcome: success
           token: ${{ github.token }}
 
       - name: Report the drill

@@ -255,9 +255,9 @@ const deployLegend =
       <section id="model">
         <h2 class="title-section">2. Model</h2>
         <p class="mt-2">
-          The Build workflow starts when an Ingest or Backfill run finishes, even with a failed job (not when it is
-          cancelled), on a GitHub-hosted runner, one build at a time. It makes sure every landing folder exists, then runs{' '}
-          <code>dbt build</code> on the Databricks SQL warehouse. The same project runs on DuckDB in CI over a small sample.
+          The Build workflow starts when an Ingest or Backfill run finishes, even with a failed job, on a GitHub-hosted
+          runner, one build at a time. It copies the landed files to the runner, then runs <code>dbt build</code> on DuckDB.
+          The same project also runs on the Databricks SQL warehouse, by hand, and in CI over a small sample.
           Engine differences live in adapter-dispatched macros: JSON access, file listing, hashing, date arithmetic,
           regular expressions and fuzzy name matching, whose thresholds differ by engine. Dates are Eastern:{' '}
           <code>eastern_today()</code> and <code>as_of_date()</code> both give today's date in New York, the leagues' own
@@ -464,7 +464,7 @@ const deployLegend =
       <section id="export">
         <h2 class="title-section">4. Export</h2>
         <p class="mt-2">
-          A passing build is read from the warehouse as Arrow (ADR 0006) and written to R2 as <code>builds/&lt;id&gt;/</code>:
+          A passing build is read as Arrow (ADR 0006) and written to R2 as <code>builds/&lt;id&gt;/</code>:
         </p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>
@@ -581,7 +581,7 @@ const deployLegend =
         <li><strong>Export data:</strong> build (after checking the latest gate), roll back (pinning), unpin, or list builds.</li>
         <li><strong>Run the notebooks:</strong> a branch's notebooks against the published build; findings in the log, pages as a three-day artefact.</li>
         <li><strong>Query the lakehouse:</strong> read-only; prints any table, filtered and ordered, into the job log.</li>
-        <li><strong>Publish watchdog</strong>, every six hours: reads the live pointer and opens a data incident when the build the site serves is older than the publish SLA allows, or an in-season core feed is stale; the next fresh check closes it. When the site is stale and the warehouse answers, it starts a new build itself.</li>
+        <li><strong>Publish watchdog</strong>, every six hours: reads the live pointer and opens a data incident when the build the site serves is older than the publish SLA allows, or an in-season core feed is stale; the next fresh check closes it. When the site is stale, it starts a new build itself.</li>
         <li><strong>Release</strong>, by hand: tags <code>main</code>, publishes the release notes from the pull requests' labels with the data build being served, and opens the version bump.</li>
         <li><strong>Quarterly secret review:</strong> opens an issue that walks the runbook's secret inventory.</li>
         <li><strong>Databricks job:</strong> the Asset Bundle declares a scheduled Databricks job of the same dbt project, deployed paused as the fallback for an Actions outage, on a dispatch of the Build workflow only (ADR 0013).</li>
