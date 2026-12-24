@@ -40,8 +40,11 @@ const COOKIE = 'fs_owner';
 const STATE_COOKIE = 'fs_owner_state';
 const SESSION_DAYS = 30;
 const CI_READER = 'fantasyscout ci reader';
-/** The comprehensive tables: every Parquet file under /data/. The JSON the pages read stays public. */
-const PRIVATE_DATA = /^\/data\/.+\.parquet$/i;
+/**
+ * The comprehensive data: every Parquet file under /data/, and each team's time on the floor (#1210),
+ * which holds nearly every stint of the season. The other JSON the pages read stays public.
+ */
+const PRIVATE_DATA = /^\/data\/(?:.+\.parquet|(?:.+\/)?floor\/.+)$/i;
 
 /** Judged on the decoded path, the key the data route serves, so an escaped name cannot slip past. */
 export function isPrivateData(pathname: string): boolean {
