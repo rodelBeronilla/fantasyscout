@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: stats_synergyplaytypes
+    description: "One row per player, team, play type and side per landing: season-to-date totals (Synergy play types). NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: season_id
+        description: "Source column `SEASON_ID`"
+      - name: player_id
+        description: "Source column `PLAYER_ID`"
+      - name: player_name
+        description: "Source column `PLAYER_NAME`"
+      - name: team_id
+        description: "Source column `TEAM_ID`"
+      - name: team_abbreviation
+        description: "Source column `TEAM_ABBREVIATION`"
+      - name: team_name
+        description: "Source column `TEAM_NAME`"
+      - name: play_type
+        description: "Source column `PLAY_TYPE`"
+      - name: type_grouping
+        description: "Source column `TYPE_GROUPING`"
+      - name: percentile
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `PERCENTILE`"
+      - name: gp
+        description: "Source column `GP`"
+      - name: poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `POSS_PCT`"
+      - name: ppp
+        description: "Source column `PPP`"
+      - name: fg_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FG_PCT`"
+      - name: ft_poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FT_POSS_PCT`"
+      - name: tov_poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `TOV_POSS_PCT`"
+      - name: sf_poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `SF_POSS_PCT`"
+      - name: plusone_poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `PLUSONE_POSS_PCT`"
+      - name: score_poss_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `SCORE_POSS_PCT`"
+      - name: efg_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `EFG_PCT`"
+      - name: poss
+        description: "Source column `POSS`"
+      - name: pts
+        description: "Source column `PTS`"
+      - name: fgm
+        description: "Source column `FGM`"
+      - name: fga
+        description: "Source column `FGA`"
+      - name: fgmx
+        description: "Source column `FGMX`"

@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: team_day_depth_chart
+    description: "One row per team, day collected, position and place in the list: the order ESPN lists a team's players in. NBA only. A player listed at several positions has a row at each."
+    columns:
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: observed_date
+        meta: {source: "espn_depthcharts._ingest_date"}
+        description: "Day the chart was collected (Eastern)"
+        data_tests: [not_null]
+      - name: espn_team_id
+        meta: {source: "espn_depthcharts.team_id"}
+        description: "ESPN team id"
+        data_tests: [not_null]
+      - name: position
+        meta: {source: "espn_depthcharts.position"}
+        description: "Position the player is listed at: PG, SG, SF, PF or C"
+        data_tests: [not_null]
+      - name: depth_order
+        meta: {source: "espn_depthcharts.athlete_index"}
+        description: "Place in the position's list, from 1"
+        data_tests: [not_null]
+      - name: team_day_depth_chart_key
+        description: "Natural key: league, ESPN team id, day, position and place"
+        data_tests: [unique, not_null]
+      - name: espn_player_id
+        meta: {source: "espn_depthcharts.athlete_id"}
+        description: "ESPN athlete id"
+        data_tests: [not_null]
+      - name: player_name
+        meta: {source: "espn_depthcharts.display_name"}
+        description: "The player's name as ESPN gives it"
+      - name: is_current
+        meta: {source: "derived: the newest _ingest_date per team"}
+        description: "True on the team's newest chart"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+      - name: _source_file
+        description: "Path of the landed payload the row came from"

@@ -212,6 +212,15 @@
    ]
   },
   {
+   "about": "The players on the current depth charts linked to a league player id reach the good bound of vars.quality_thresholds.listing_links; the rest keep their rows with ESPN's id. They are usually players who have not yet appeared in a game, which is where the crosswalk finds its pairs.",
+   "name": "warn_depth_chart_links",
+   "reads": [
+    "fct_team_day_depth_chart"
+   ],
+   "severity": "warn",
+   "tags": []
+  },
+  {
    "about": "Made field goals in play-by-play per player-game equal FGM in the box score.",
    "name": "warn_event_box_agreement",
    "reads": [
@@ -294,6 +303,15 @@
    "reads": [
     "fct_player_status",
     "official_injury_report"
+   ],
+   "severity": "warn",
+   "tags": []
+  },
+  {
+   "about": "A play type of the newest season whose newest file has 400 rows or more: the source seems to stop there. 2025-26 spot-ups held exactly 400 rows, one per player and none for the second team of a traded one, where the shorter isolation file has a row for each team (checked 2026-12-23).",
+   "name": "warn_play_type_row_limit",
+   "reads": [
+    "player_day_play_type"
    ],
    "severity": "warn",
    "tags": []
@@ -445,7 +463,7 @@
   },
   "fantasy_team_change": 0.25
  },
- "generic_tests": 535,
+ "generic_tests": 573,
  "landing": [
   {
    "path": "_ops/ingest_log",
@@ -464,6 +482,12 @@
    "path": "bref/salaries",
    "read_by": [
     "bref_salaries"
+   ]
+  },
+  {
+   "path": "espn/depthcharts",
+   "read_by": [
+    "espn_depthcharts"
    ]
   },
   {
@@ -661,6 +685,12 @@
    "path": "stats/shotchartdetail",
    "read_by": [
     "stats_shotchartdetail"
+   ]
+  },
+  {
+   "path": "stats/synergyplaytypes",
+   "read_by": [
+    "stats_synergyplaytypes"
    ]
   },
   {
@@ -935,6 +965,126 @@
      ],
      "read_by": [
       "fct_player_salary"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `team.id`",
+       "meta": {},
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `timestamp`: when ESPN answered (UTC, text)",
+       "meta": {},
+       "name": "answered_at",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "The chart's place in the payload's `depthchart` list, from 0",
+       "meta": {},
+       "name": "chart_index",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Source field `depthchart[].name`",
+       "meta": {},
+       "name": "chart_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `positions.<position>.position.abbreviation`",
+       "meta": {},
+       "name": "position",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's place in the position's `athletes` list, from 0",
+       "meta": {},
+       "name": "athlete_index",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Source field `athletes[].id`",
+       "meta": {},
+       "name": "athlete_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `athletes[].displayName`",
+       "meta": {},
+       "name": "display_name",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per team, position and listed player per landing, in the order ESPN lists them. NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "espn/depthcharts"
+     ],
+     "materialized": "incremental",
+     "name": "espn_depthcharts",
+     "notes": [
+      "Raw espn `depthcharts` payloads parsed to rows: chart, position and place in the list; values stay text until silver."
+     ],
+     "read_by": [
+      "team_day_depth_chart"
      ],
      "read_by_pages": [],
      "reads": [],
@@ -9533,6 +9683,256 @@
        "type": "varchar"
       },
       {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `SEASON_ID`",
+       "meta": {},
+       "name": "season_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_ID`",
+       "meta": {},
+       "name": "player_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_NAME`",
+       "meta": {},
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_ID`",
+       "meta": {},
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_ABBREVIATION`",
+       "meta": {},
+       "name": "team_abbreviation",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_NAME`",
+       "meta": {},
+       "name": "team_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAY_TYPE`",
+       "meta": {},
+       "name": "play_type",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TYPE_GROUPING`",
+       "meta": {},
+       "name": "type_grouping",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PERCENTILE`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "percentile",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `GP`",
+       "meta": {},
+       "name": "gp",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PPP`",
+       "meta": {},
+       "name": "ppp",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FG_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "fg_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FT_POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "ft_poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TOV_POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "tov_poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `SF_POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "sf_poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLUSONE_POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "plusone_poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `SCORE_POSS_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "score_poss_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `EFG_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "efg_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `POSS`",
+       "meta": {},
+       "name": "poss",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PTS`",
+       "meta": {},
+       "name": "pts",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FGM`",
+       "meta": {},
+       "name": "fgm",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FGA`",
+       "meta": {},
+       "name": "fga",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FGMX`",
+       "meta": {},
+       "name": "fgmx",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player, team, play type and side per landing: season-to-date totals (Synergy play types). NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/synergyplaytypes"
+     ],
+     "materialized": "incremental",
+     "name": "stats_synergyplaytypes",
+     "notes": [
+      "Raw stats `synergyplaytypes` payloads parsed to rows, one payload per play type and side; values stay text until silver."
+     ],
+     "read_by": [
+      "player_day_play_type"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "Season label, from the landing path",
        "meta": {},
        "name": "season",
@@ -12284,6 +12684,303 @@
      ]
     },
     {
+     "checks": [
+      "warn_play_type_row_limit"
+     ],
+     "columns": [
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "regular-season or playoffs",
+       "meta": {
+        "source": "stats_synergyplaytypes.season_id"
+       },
+       "name": "season_type",
+       "tests": [
+        "accepted_values",
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Day the totals were collected (Eastern): they cover the season up to then",
+       "meta": {
+        "source": "stats_synergyplaytypes._ingest_date"
+       },
+       "name": "observed_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "stats_synergyplaytypes.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the team the totals are with",
+       "meta": {
+        "source": "stats_synergyplaytypes.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "How the possession was used, in the source's words: Isolation, Transition, PRBallHandler, PRRollman, Postup, Spotup, Handoff, Cut, OffScreen, OffRebound or Misc",
+       "meta": {
+        "source": "stats_synergyplaytypes.play_type"
+       },
+       "name": "play_type",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "offensive or defensive. The source has no defensive side of Transition, Cut, OffRebound and Misc",
+       "meta": {
+        "source": "stats_synergyplaytypes.type_grouping"
+       },
+       "name": "side",
+       "tests": [
+        "accepted_values",
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Natural key: league, the source's season id, day, player, team, play type and side",
+       "meta": {},
+       "name": "player_day_play_type_key",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's name as the source gives it",
+       "meta": {
+        "source": "stats_synergyplaytypes.player_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "The source's own percentile, as sent: near 1 is many points per possession on offense, few on defense",
+       "meta": {
+        "source": "stats_synergyplaytypes.percentile",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "synergy_percentile",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Games the player played for the team so far, as the source counts them; the same for each play type",
+       "meta": {
+        "source": "stats_synergyplaytypes.gp"
+       },
+       "name": "games_played",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Possessions of this play type the player ended; on defense, the ones they defended",
+       "meta": {
+        "source": "stats_synergyplaytypes.poss"
+       },
+       "name": "possessions",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Share of the player's own possessions on this side that were this play type",
+       "meta": {
+        "source": "stats_synergyplaytypes.poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Points scored on them; on defense, points allowed",
+       "meta": {
+        "source": "stats_synergyplaytypes.pts"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points divided by possessions, as the source sends it",
+       "meta": {
+        "source": "stats_synergyplaytypes.ppp"
+       },
+       "name": "points_per_possession",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Field goals made on them; on defense, made against the player",
+       "meta": {
+        "source": "stats_synergyplaytypes.fgm"
+       },
+       "name": "field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Field goals attempted on them; on defense, attempted against the player",
+       "meta": {
+        "source": "stats_synergyplaytypes.fga"
+       },
+       "name": "field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Field goals made over attempted",
+       "meta": {
+        "source": "stats_synergyplaytypes.fg_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Field goal ratio with a three counted as one and a half",
+       "meta": {
+        "source": "stats_synergyplaytypes.efg_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "effective_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with at least one point",
+       "meta": {
+        "source": "stats_synergyplaytypes.score_poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "scoring_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with free throws",
+       "meta": {
+        "source": "stats_synergyplaytypes.ft_poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "free_throw_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions that ended in a turnover",
+       "meta": {
+        "source": "stats_synergyplaytypes.tov_poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "turnover_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with a shooting foul",
+       "meta": {
+        "source": "stats_synergyplaytypes.sf_poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "shooting_foul_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with a basket and a foul on it",
+       "meta": {
+        "source": "stats_synergyplaytypes.plusone_poss_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "and_one_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "True on the newest snapshot of the play type and side that season",
+       "meta": {
+        "source": "derived: the newest _ingest_date per season and file"
+       },
+       "name": "is_latest",
+       "tests": [],
+       "type": "boolean"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Path of the landed payload the row came from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player, team, play type, side and day collected: season-to-date totals. NBA only. A traded player has a row with each team. The source leaves out a player with fewer than ten possessions of the play type.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "player_day_play_type",
+     "notes": [
+      "One row per player, team, play type, side and landing day: season-to-date totals, typed. The source has no per-game form, so each landing is a snapshot. It is kept only when it differs from the one before, so a day without rows means the totals of the last snapshot still stood, or that nothing was collected. is_latest marks each season's newest snapshot of a play type and side."
+     ],
+     "read_by": [
+      "fct_player_day_play_type"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "stats_synergyplaytypes"
+     ],
+     "unit_tests": [
+      {
+       "description": "Isolation landed on two days and spot-ups only on the first, since its totals did not change: both days are kept, and the newest of each is the latest. A traded player has a row per team, and one who is no longer in the newest file has no latest row. A past season landed the same day has its own latest.",
+       "name": "play_types_keep_every_day_and_mark_the_newest_per_file"
+      }
+     ]
+    },
+    {
      "checks": [],
      "columns": [
       {
@@ -14824,6 +15521,7 @@
       "dim_player",
       "fct_availability",
       "fct_market_value",
+      "fct_team_day_depth_chart",
       "int_market_prior",
       "player_game_reconciliation",
       "player_news",
@@ -16439,6 +17137,139 @@
      "checks": [],
      "columns": [
       {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Day the chart was collected (Eastern)",
+       "meta": {
+        "source": "espn_depthcharts._ingest_date"
+       },
+       "name": "observed_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "ESPN team id",
+       "meta": {
+        "source": "espn_depthcharts.team_id"
+       },
+       "name": "espn_team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Position the player is listed at: PG, SG, SF, PF or C",
+       "meta": {
+        "source": "espn_depthcharts.position"
+       },
+       "name": "position",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Place in the position's list, from 1",
+       "meta": {
+        "source": "espn_depthcharts.athlete_index"
+       },
+       "name": "depth_order",
+       "tests": [
+        "not_null"
+       ],
+       "type": "integer"
+      },
+      {
+       "description": "Natural key: league, ESPN team id, day, position and place",
+       "meta": {},
+       "name": "team_day_depth_chart_key",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "ESPN athlete id",
+       "meta": {
+        "source": "espn_depthcharts.athlete_id"
+       },
+       "name": "espn_player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's name as ESPN gives it",
+       "meta": {
+        "source": "espn_depthcharts.display_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "True on the team's newest chart",
+       "meta": {
+        "source": "derived: the newest _ingest_date per team"
+       },
+       "name": "is_current",
+       "tests": [],
+       "type": "boolean"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Path of the landed payload the row came from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per team, day collected, position and place in the list: the order ESPN lists a team's players in. NBA only. A player listed at several positions has a row at each.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "team_day_depth_chart",
+     "notes": [
+      "One row per team, day, position and place in the list: the order ESPN lists a team's players in, one snapshot per landing day. A player listed at several positions has a row at each. ESPN sends one chart per NBA team; were it to send more, the first is the one kept."
+     ],
+     "read_by": [
+      "fct_team_day_depth_chart"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "espn_depthcharts"
+     ],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
        "description": "wnba or nba",
        "meta": {},
        "name": "league",
@@ -16758,6 +17589,7 @@
      "read_by": [
       "fct_availability",
       "fct_game_line",
+      "fct_team_day_depth_chart",
       "game_xwalk",
       "mart_schedule_upcoming",
       "player_props",
@@ -17934,6 +18766,7 @@
       "fct_player_tracking",
       "fct_player_week",
       "fct_player_youtube_item",
+      "fct_team_day_depth_chart",
       "fct_waiver_trend",
       "mart_board",
       "mart_minutes_redistribution",
@@ -18056,7 +18889,10 @@
      "notes": [
       "One row per team-season."
      ],
-     "read_by": [],
+     "read_by": [
+      "fct_player_day_play_type",
+      "fct_team_day_depth_chart"
+     ],
      "read_by_pages": [
       "/p/",
       "/streamers/"
@@ -20166,6 +21002,323 @@
      ]
     },
     {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, season, season type, day, player, team, play type and side",
+       "meta": {},
+       "name": "player_day_play_type_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's stint with the team that season (dim_player); the last one if they left and came back",
+       "meta": {
+        "null_when": "no box score of the player with the team that season has been collected"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {
+        "null_when": "the season's game log has not been collected"
+       },
+       "name": "team_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "regular-season or playoffs",
+       "meta": {
+        "source": "player_day_play_type.season_type"
+       },
+       "name": "season_type",
+       "tests": [
+        "accepted_values",
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Day the totals were collected (Eastern): they cover the season up to then",
+       "meta": {
+        "source": "player_day_play_type.observed_date"
+       },
+       "name": "observed_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "player_day_play_type.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the team the totals are with",
+       "meta": {
+        "source": "player_day_play_type.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "How the possession was used, in the source's words: Isolation, Transition, PRBallHandler, PRRollman, Postup, Spotup, Handoff, Cut, OffScreen, OffRebound or Misc",
+       "meta": {
+        "source": "player_day_play_type.play_type"
+       },
+       "name": "play_type",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "offensive or defensive. The source has no defensive side of Transition, Cut, OffRebound and Misc",
+       "meta": {
+        "source": "player_day_play_type.side"
+       },
+       "name": "side",
+       "tests": [
+        "accepted_values",
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's name as the source gives it",
+       "meta": {
+        "source": "player_day_play_type.player_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "The source's own percentile, as sent: near 1 is many points per possession on offense, few on defense",
+       "meta": {
+        "source": "player_day_play_type.synergy_percentile",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "synergy_percentile",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Games the player played for the team so far, as the source counts them; the same for each play type",
+       "meta": {
+        "source": "player_day_play_type.games_played"
+       },
+       "name": "games_played",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Possessions of this play type the player ended; on defense, the ones they defended",
+       "meta": {
+        "source": "player_day_play_type.possessions"
+       },
+       "name": "possessions",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Share of the player's own possessions on this side that were this play type",
+       "meta": {
+        "source": "player_day_play_type.possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Points scored on them; on defense, points allowed",
+       "meta": {
+        "source": "player_day_play_type.points"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points divided by possessions, as the source sends it",
+       "meta": {
+        "source": "player_day_play_type.points_per_possession"
+       },
+       "name": "points_per_possession",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Field goals made on them; on defense, made against the player",
+       "meta": {
+        "source": "player_day_play_type.field_goals_made"
+       },
+       "name": "field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Field goals attempted on them; on defense, attempted against the player",
+       "meta": {
+        "source": "player_day_play_type.field_goals_attempted"
+       },
+       "name": "field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Field goals made over attempted",
+       "meta": {
+        "source": "player_day_play_type.field_goal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Field goal ratio with a three counted as one and a half",
+       "meta": {
+        "source": "player_day_play_type.effective_field_goal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "effective_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with at least one point",
+       "meta": {
+        "source": "player_day_play_type.scoring_possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "scoring_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with free throws",
+       "meta": {
+        "source": "player_day_play_type.free_throw_possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "free_throw_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions that ended in a turnover",
+       "meta": {
+        "source": "player_day_play_type.turnover_possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "turnover_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with a shooting foul",
+       "meta": {
+        "source": "player_day_play_type.shooting_foul_possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "shooting_foul_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the possessions with a basket and a foul on it",
+       "meta": {
+        "source": "player_day_play_type.and_one_possessions_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "and_one_possessions_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "True on the newest snapshot of the play type and side that season",
+       "meta": {
+        "source": "player_day_play_type.is_latest"
+       },
+       "name": "is_latest",
+       "tests": [],
+       "type": "boolean"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × team × day × play type × side: how a player's possessions were used (isolation, spot-up, post-up and so on), as season-to-date totals on each day collected; filter on is_latest for the newest. NBA only. A traded player has a row with each team, never a total. No row does not mean none: the source leaves out fewer than ten possessions, and appears to send at most 400 rows of a play type, which can leave out a traded player's second team.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "season",
+       "season_type",
+       "observed_date",
+       "player_id",
+       "team_id",
+       "play_type",
+       "side"
+      ],
+      "key": "player_day_play_type_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_day_play_type",
+     "notes": [
+      "Player x team x day x play type x side: how a player's possessions started and ended, as season-to-date totals on each day collected; is_latest marks each season's newest. NBA only, regular season and playoffs apart. A traded player has a row with each team, never a total. The source leaves out a player with fewer than ten possessions of a play type, and sends at most 400 rows of one, so no row does not mean none (warn_play_type_row_limit)."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "dim_team",
+      "fct_player_game",
+      "player_day_play_type"
+     ],
+     "unit_tests": []
+    },
+    {
      "checks": [
       "assert_box_arithmetic",
       "assert_box_closure",
@@ -20649,6 +21802,7 @@
       "fct_absence_spell",
       "fct_injury_spell",
       "fct_official_listing",
+      "fct_player_day_play_type",
       "fct_player_salary",
       "fct_player_week",
       "fct_walk_year",
@@ -23727,6 +24881,192 @@
       {
        "description": "The NBA has two Out listings (0 and 4 games missed) and three Questionable ones (0, 1, 1). The WNBA has one Questionable listing, far short of the 300 the switch needs, so its Questionable rows are the NBA's with source_league nba and own_listings 1; its Out rows are the NBA's too, with no own listings at all. The WNBA has 300 Out-for-rest listings, so those rows are its own. The NBA has no rest listings and the NBA is its own fallback, so it gets no Out-for-rest row.",
        "name": "status_calibration_falls_back_to_the_nba_until_a_league_has_enough"
+      }
+     ]
+    },
+    {
+     "checks": [
+      "warn_depth_chart_links"
+     ],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, ESPN team, day, position and place",
+       "meta": {},
+       "name": "team_day_depth_chart_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's stint on the day (dim_player)",
+       "meta": {
+        "null_when": "the player is not linked, or had no stint yet on the day"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {
+        "null_when": "the team is not linked, or the season's game log has not been collected"
+       },
+       "name": "team_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Day the chart was collected (Eastern)",
+       "meta": {
+        "source": "team_day_depth_chart.observed_date"
+       },
+       "name": "observed_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id",
+       "meta": {
+        "null_when": "ESPN's team is not linked",
+        "source": "team_xwalk.stats_team_id"
+       },
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "ESPN team id",
+       "meta": {
+        "source": "team_day_depth_chart.espn_team_id"
+       },
+       "name": "espn_team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Position the player is listed at: PG, SG, SF, PF or C",
+       "meta": {
+        "source": "team_day_depth_chart.position"
+       },
+       "name": "position",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Place in the position's list, from 1",
+       "meta": {
+        "source": "team_day_depth_chart.depth_order"
+       },
+       "name": "depth_order",
+       "tests": [
+        "not_null"
+       ],
+       "type": "integer"
+      },
+      {
+       "description": "League stats API player id, through the player crosswalk",
+       "meta": {
+        "null_when": "the crosswalk does not hold the ESPN player, usually one who has not yet appeared in a game",
+        "source": "player_xwalk.stats_player_id"
+       },
+       "name": "player_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "ESPN athlete id",
+       "meta": {
+        "source": "team_day_depth_chart.espn_player_id"
+       },
+       "name": "espn_player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's name as ESPN gives it",
+       "meta": {
+        "source": "team_day_depth_chart.player_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "True on the team's newest chart",
+       "meta": {
+        "source": "team_day_depth_chart.is_current"
+       },
+       "name": "is_current",
+       "tests": [],
+       "type": "boolean"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Team × day × position × place in the list: who ESPN lists first, second and third at each position, one snapshot per day collected; filter on is_current for each team's newest. NBA only. The order is ESPN's. A player listed at several positions has a row at each, and one who could not be linked to a league player keeps the row with ESPN's id.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "espn_team_id",
+       "observed_date",
+       "position",
+       "depth_order"
+      ],
+      "key": "team_day_depth_chart_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_team_day_depth_chart",
+     "notes": [
+      "Team x day x position x place in the list: who ESPN lists first, second and third at each position, one snapshot per day the chart was collected; is_current marks each team's newest. NBA only. ESPN players are linked through the player crosswalk. One it does not hold (a player who has not yet appeared in a matched game) keeps the row, with ESPN's id and name and no player_id."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "dim_player",
+      "dim_team",
+      "player_xwalk",
+      "team_day_depth_chart",
+      "team_xwalk"
+     ],
+     "unit_tests": [
+      {
+       "description": "The starter is linked, with the stint of the day the chart was collected; the player behind them has not appeared in a game, so the row stays with ESPN's id and no league id.",
+       "name": "depth_chart_keeps_a_player_the_crosswalk_does_not_hold"
       }
      ]
     },
@@ -30921,6 +32261,18 @@
    "to": "dim_player"
   },
   {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_day_play_type",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_day_play_type",
+   "to": "dim_team"
+  },
+  {
    "column": "game_sk",
    "field": "game_sk",
    "from": "fct_player_game",
@@ -31027,6 +32379,18 @@
    "field": "game_sk",
    "from": "fct_shot",
    "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_team_day_depth_chart",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_team_day_depth_chart",
+   "to": "dim_team"
   },
   {
    "column": "game_sk",
@@ -31323,6 +32687,7 @@
   {
    "cadence": "daily, morning and evening (ingest.yml)",
    "folders": [
+    "espn/depthcharts",
     "espn/injuries",
     "espn/news",
     "espn/prop_bets",
@@ -31413,7 +32778,8 @@
     "stats/playbyplayv3",
     "stats/playergamelogs",
     "stats/scheduleleaguev2",
-    "stats/shotchartdetail"
+    "stats/shotchartdetail",
+    "stats/synergyplaytypes"
    ],
    "host": "stats.nba.com, stats.wnba.com",
    "key": "stats",
@@ -31579,6 +32945,11 @@
    "description": "The NBA has two Out listings (0 and 4 games missed) and three Questionable ones (0, 1, 1). The WNBA has one Questionable listing, far short of the 300 the switch needs, so its Questionable rows are the NBA's with source_league nba and own_listings 1; its Out rows are the NBA's too, with no own listings at all. The WNBA has 300 Out-for-rest listings, so those rows are its own. The NBA has no rest listings and the NBA is its own fallback, so it gets no Out-for-rest row.",
    "model": "fct_status_calibration",
    "name": "status_calibration_falls_back_to_the_nba_until_a_league_has_enough"
+  },
+  {
+   "description": "The starter is linked, with the stint of the day the chart was collected; the player behind them has not appeared in a game, so the row stays with ESPN's id and no league id.",
+   "model": "fct_team_day_depth_chart",
+   "name": "depth_chart_keeps_a_player_the_crosswalk_does_not_hold"
   },
   {
    "description": "Game g1 has both sides' boxes; game g2 has only team C's (the other side has not landed). Each side of g1 points at the other's team-season; C's opponent id and opponent key are null, not a key made of the parts that were there. The team's own key is unchanged.",
@@ -31754,6 +33125,11 @@
    "description": "An item extracted again replaces every claim of its older landing: the role claim the model no longer makes goes with it. The same player and kind twice in one item keeps the more confident one, and a row with no player is dropped. Values are typed.",
    "model": "player_claims",
    "name": "player_claims_keep_the_newest_landing_of_each_item_and_one_claim_per_player_and_kind"
+  },
+  {
+   "description": "Isolation landed on two days and spot-ups only on the first, since its totals did not change: both days are kept, and the newest of each is the latest. A traded player has a row per team, and one who is no longer in the newest file has no latest row. A past season landed the same day has its own latest.",
+   "model": "player_day_play_type",
+   "name": "play_types_keep_every_day_and_mark_the_newest_per_file"
   },
   {
    "description": "ADR 0005's rules (#397): counts equal and minutes within half a minute is exact, within one minute minor, anything more or any count apart a conflict; a player neither source has on the floor (the league writes zeros, ESPN nothing) is exact.",
