@@ -28,8 +28,8 @@ def warehouse(tmp_path: Path) -> Path:
             " team_id text, player_id text, player_name text)"
         )
         con.execute(
-            "create table gold.fct_player_game (league text, season text, player_id text,"
-            " minutes double)"
+            "create table gold.fct_player_game (league text, season text, game_id text,"
+            " player_id text, minutes double)"
         )
     return path
 
@@ -58,8 +58,9 @@ def test_a_game_holds_each_players_stints_and_who_was_out(warehouse: Path) -> No
         " ('nba', '2026-27', 'g1', '10', '7', 'New Player'),"
         " ('nba', '2026-27', 'g1', '10', '8', 'Usual Starter')",
         # A game not played does not lower the average, and another season does not count.
-        "insert into gold.fct_player_game values ('nba', '2026-27', '8', 30),"
-        " ('nba', '2026-27', '8', 33), ('nba', '2026-27', '8', 0), ('nba', '2025-26', '8', 5)",
+        "insert into gold.fct_player_game values ('nba', '2026-27', 'e1', '8', 30),"
+        " ('nba', '2026-27', 'e2', '8', 33), ('nba', '2026-27', 'e3', '8', 0),"
+        " ('nba', '2025-26', 'e0', '8', 5), ('nba', '2026-27', 'g1', '2', 48)",
     )
     game = floor_files(source)["g1"]
     source.close()
@@ -89,3 +90,21 @@ def test_no_stints_at_all_is_no_files(warehouse: Path) -> None:
     source = fill(warehouse)
     assert floor_files(source) == {}
     source.close()
+
+
+def test_a_game_that_disagrees_with_the_box_score_has_no_file(warehouse: Path) -> None:
+    box = "insert into gold.fct_player_game values ('nba', '2026-27', '{}', '{}', {})"
+    source = fill(
+        warehouse,
+        *(stint(game, "1", 1, 0, 48) for game in ("good", "short", "missing")),
+        stint("backwards", "1", 1, 48, 0),
+        box.format("good", "1", 48.05),
+        box.format("good", "9", "null"),  # on the roster, did not play
+        box.format("short", "1", 47.5),
+        box.format("missing", "1", 48),
+        box.format("missing", "2", 20),  # played, and the feed has no stint
+        box.format("backwards", "1", 48),
+    )
+    files = floor_files(source)
+    source.close()
+    assert list(files) == ["good"]

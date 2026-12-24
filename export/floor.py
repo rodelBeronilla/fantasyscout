@@ -3,7 +3,9 @@
 ``floor/nba/<game_id>.json`` holds the game's length and, for each team, every player's stints as
 [start minute, end minute, points, plus-minus] and the team's inactive list with each player's
 minutes a game that season. A game whose rotation has not been collected has no file, so a page
-can tell "not collected" from "nobody played".
+can tell "not collected" from "nobody played". Neither has a game whose stints disagree with the
+box score: the league's feed sends a few broken ones (a whole team missing in 0022600260, stints
+that run backwards in 0022601215), and ``warn_stint_minutes`` names them.
 """
 
 from __future__ import annotations
@@ -24,6 +26,21 @@ from gold.fct_player_game_stint
 where league = '{league}' and season = '{season}'
 order by game_id, team_id, player_id, stint_number
 """
+# Games where a player's stints and box score minutes differ by more than a tenth of a minute, as
+# in dbt/tests/warn_stint_minutes.sql: a player with minutes and no stints counts too.
+BROKEN_SQL = """
+select distinct b.game_id
+from gold.fct_player_game as b
+left join (
+    select game_id, player_id, sum(end_minute - start_minute) as minutes
+    from gold.fct_player_game_stint
+    where league = '{league}' and season = '{season}'
+    group by game_id, player_id
+) as s
+    on s.game_id = b.game_id and s.player_id = b.player_id
+where b.league = '{league}' and b.season = '{season}'
+    and abs(coalesce(b.minutes, 0) - coalesce(s.minutes, 0)) > 0.1
+"""
 OUT_SQL = """
 select i.game_id, i.team_id, i.player_id, i.player_name, avg(g.minutes) as usual
 from gold.fct_player_game_inactive as i
@@ -36,13 +53,19 @@ order by i.game_id, i.team_id, usual desc nulls last, i.player_name
 
 
 def floor_files(source: GoldSource) -> dict[str, dict[str, Any]]:
-    """The payload of every game with stints, by game id."""
+    """The payload of every game whose stints match its box score, by game id."""
     season = rows_of(source.query(SEASON_SQL))[0]["season"]
     if season is None:
         return {}
+    broken = {
+        row["game_id"]
+        for row in rows_of(source.query(BROKEN_SQL.format(league=LEAGUE, season=season)))
+    }
     games: dict[str, dict[str, dict[str, Any]]] = {}
     ends: dict[str, float] = {}
     for s in rows_of(source.query(STINTS_SQL.format(league=LEAGUE, season=season))):
+        if s["game_id"] in broken:
+            continue
         team = games.setdefault(s["game_id"], {}).setdefault(
             s["team_id"], {"stints": {}, "out": []}
         )
