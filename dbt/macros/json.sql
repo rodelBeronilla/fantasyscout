@@ -3,6 +3,8 @@
 
   json_text(col, path)  one scalar as text (NULL for JSON null or a missing path)
   json_rows(col, path)  a generator: one row per element of the array at path, each as JSON text
+  json_rows_numbered(col, path, number, row)  the same, as two columns: the element's place, from 0, and its text
+  json_values(col, path)  a generator: one row per value of the object at path, each as JSON text
   sha256(col)           hex digest, matching the sidecar's sha256
 #}
 
@@ -29,6 +31,33 @@
 
 {% macro databricks__json_rows(col, path) -%}
   explode(from_json(get_json_object({{ col }}, '{{ path }}'), 'array<string>'))
+{%- endmacro %}
+
+
+{% macro json_rows_numbered(col, path, number, row) -%}
+  {{ return(adapter.dispatch('json_rows_numbered', 'fantasyscout')(col, path, number, row)) }}
+{%- endmacro %}
+
+{% macro default__json_rows_numbered(col, path, number, row) -%}
+  generate_subscripts(cast(json_extract({{ col }}, '{{ path }}') as json[]), 1) - 1 as {{ number }},
+  unnest(cast(json_extract({{ col }}, '{{ path }}') as json[])) as {{ row }}
+{%- endmacro %}
+
+{% macro databricks__json_rows_numbered(col, path, number, row) -%}
+  posexplode(from_json(get_json_object({{ col }}, '{{ path }}'), 'array<string>')) as ({{ number }}, {{ row }})
+{%- endmacro %}
+
+
+{% macro json_values(col, path) -%}
+  {{ return(adapter.dispatch('json_values', 'fantasyscout')(col, path)) }}
+{%- endmacro %}
+
+{% macro default__json_values(col, path) -%}
+  unnest(json_extract({{ col }}, '{{ path }}.*'))
+{%- endmacro %}
+
+{% macro databricks__json_values(col, path) -%}
+  explode(map_values(from_json(get_json_object({{ col }}, '{{ path }}'), 'map<string,string>')))
 {%- endmacro %}
 
 

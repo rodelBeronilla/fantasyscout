@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: fct_team_day_depth_chart
+    description: "Team × day × position × place in the list: who ESPN lists first, second and third at each position, one snapshot per day collected; filter on is_current for each team's newest. NBA only. The order is ESPN's. A player listed at several positions has a row at each, and one who could not be linked to a league player keeps the row with ESPN's id."
+    columns:
+      - name: team_day_depth_chart_sk
+        description: "Surrogate key: one row per league, ESPN team, day, position and place"
+        data_tests: [unique, not_null]
+      - name: player_sk
+        meta: {null_when: "the player is not linked, or had no stint yet on the day"}
+        description: "The player's stint on the day (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: team_sk
+        meta: {null_when: "the team is not linked, or the season's game log has not been collected"}
+        description: "Team-season (dim_team)"
+        data_tests:
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: observed_date
+        meta: {source: "team_day_depth_chart.observed_date"}
+        description: "Day the chart was collected (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "team_xwalk.stats_team_id", null_when: "ESPN's team is not linked"}
+        description: "League team id"
+      - name: espn_team_id
+        meta: {source: "team_day_depth_chart.espn_team_id"}
+        description: "ESPN team id"
+        data_tests: [not_null]
+      - name: position
+        meta: {source: "team_day_depth_chart.position"}
+        description: "Position the player is listed at: PG, SG, SF, PF or C"
+        data_tests: [not_null]
+      - name: depth_order
+        meta: {source: "team_day_depth_chart.depth_order"}
+        description: "Place in the position's list, from 1"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "player_xwalk.stats_player_id", null_when: "the crosswalk does not hold the ESPN player, usually one who has not yet appeared in a game"}
+        description: "League stats API player id, through the player crosswalk"
+      - name: espn_player_id
+        meta: {source: "team_day_depth_chart.espn_player_id"}
+        description: "ESPN athlete id"
+        data_tests: [not_null]
+      - name: player_name
+        meta: {source: "team_day_depth_chart.player_name"}
+        description: "The player's name as ESPN gives it"
+      - name: is_current
+        meta: {source: "team_day_depth_chart.is_current"}
+        description: "True on the team's newest chart"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+
+unit_tests:
+  - name: depth_chart_keeps_a_player_the_crosswalk_does_not_hold
+    description: >
+      The starter is linked, with the stint of the day the chart was collected; the player behind
+      them has not appeared in a game, so the row stays with ESPN's id and no league id.
+    model: fct_team_day_depth_chart
+    given:
+      - input: ref('team_day_depth_chart')
+        rows:
+          - {league: nba, season: '2026-27', observed_date: 2026-12-23, espn_team_id: '27', position: PG, depth_order: 1, espn_player_id: E1, player_name: One, is_current: true}
+          - {league: nba, season: '2026-27', observed_date: 2026-12-23, espn_team_id: '27', position: PG, depth_order: 2, espn_player_id: E2, player_name: Two, is_current: true}
+      - input: ref('team_xwalk')
+        rows:
+          - {league: nba, stats_team_id: T1, espn_team_id: '27'}
+      - input: ref('dim_team')
+        rows:
+          - {league: nba, season: '2026-27', team_id: T1, team_sk: tsk}
+      - input: ref('player_xwalk')
+        rows:
+          - {league: nba, stats_player_id: P1, espn_player_id: E1}
+      - input: ref('dim_player')
+        rows:
+          - {league: nba, stats_player_id: P1, player_sk: before, valid_from: 2026-10-20, valid_to: 2026-12-01}
+          - {league: nba, stats_player_id: P1, player_sk: now, valid_from: 2026-12-02, valid_to: null}
+    expect:
+      rows:
+        - {team_sk: tsk, team_id: T1, position: PG, depth_order: 1, player_id: P1, espn_player_id: E1, player_sk: now}
+        - {team_sk: tsk, team_id: T1, position: PG, depth_order: 2, player_id: null, espn_player_id: E2, player_sk: null}

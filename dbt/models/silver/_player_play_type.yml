@@ -1,0 +1,124 @@
+version: 2
+
+models:
+  - name: player_day_play_type
+    description: "One row per player, team, play type, side and day collected: season-to-date totals. NBA only. A traded player has a row with each team. The source leaves out a player with fewer than ten possessions of the play type."
+    columns:
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: season_type
+        meta: {source: "stats_synergyplaytypes.season_id"}
+        description: "regular-season or playoffs"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [regular-season, playoffs]
+      - name: observed_date
+        meta: {source: "stats_synergyplaytypes._ingest_date"}
+        description: "Day the totals were collected (Eastern): they cover the season up to then"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "stats_synergyplaytypes.player_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "stats_synergyplaytypes.team_id"}
+        description: "League team id of the team the totals are with"
+        data_tests: [not_null]
+      - name: play_type
+        meta: {source: "stats_synergyplaytypes.play_type"}
+        description: "How the possession was used, in the source's words: Isolation, Transition, PRBallHandler, PRRollman, Postup, Spotup, Handoff, Cut, OffScreen, OffRebound or Misc"
+        data_tests: [not_null]
+      - name: side
+        meta: {source: "stats_synergyplaytypes.type_grouping"}
+        description: "offensive or defensive. The source has no defensive side of Transition, Cut, OffRebound and Misc"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [offensive, defensive]
+      - name: player_day_play_type_key
+        description: "Natural key: league, the source's season id, day, player, team, play type and side"
+        data_tests: [unique, not_null]
+      - name: player_name
+        meta: {source: "stats_synergyplaytypes.player_name"}
+        description: "The player's name as the source gives it"
+      - name: synergy_percentile
+        meta: {source: "stats_synergyplaytypes.percentile", unit: "ratio 0 to 1"}
+        description: "The source's own percentile, as sent: near 1 is many points per possession on offense, few on defense"
+      - name: games_played
+        meta: {source: "stats_synergyplaytypes.gp"}
+        description: "Games the player played for the team so far, as the source counts them; the same for each play type"
+      - name: possessions
+        meta: {source: "stats_synergyplaytypes.poss"}
+        description: "Possessions of this play type the player ended; on defense, the ones they defended"
+      - name: possessions_pct
+        meta: {source: "stats_synergyplaytypes.poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the player's own possessions on this side that were this play type"
+      - name: points
+        meta: {source: "stats_synergyplaytypes.pts"}
+        description: "Points scored on them; on defense, points allowed"
+      - name: points_per_possession
+        meta: {source: "stats_synergyplaytypes.ppp"}
+        description: "Points divided by possessions, as the source sends it"
+      - name: field_goals_made
+        meta: {source: "stats_synergyplaytypes.fgm"}
+        description: "Field goals made on them; on defense, made against the player"
+      - name: field_goals_attempted
+        meta: {source: "stats_synergyplaytypes.fga"}
+        description: "Field goals attempted on them; on defense, attempted against the player"
+      - name: field_goal_pct
+        meta: {source: "stats_synergyplaytypes.fg_pct", unit: "ratio 0 to 1"}
+        description: "Field goals made over attempted"
+      - name: effective_field_goal_pct
+        meta: {source: "stats_synergyplaytypes.efg_pct", unit: "ratio 0 to 1"}
+        description: "Field goal ratio with a three counted as one and a half"
+      - name: scoring_possessions_pct
+        meta: {source: "stats_synergyplaytypes.score_poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the possessions with at least one point"
+      - name: free_throw_possessions_pct
+        meta: {source: "stats_synergyplaytypes.ft_poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the possessions with free throws"
+      - name: turnover_possessions_pct
+        meta: {source: "stats_synergyplaytypes.tov_poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the possessions that ended in a turnover"
+      - name: shooting_foul_possessions_pct
+        meta: {source: "stats_synergyplaytypes.sf_poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the possessions with a shooting foul"
+      - name: and_one_possessions_pct
+        meta: {source: "stats_synergyplaytypes.plusone_poss_pct", unit: "ratio 0 to 1"}
+        description: "Share of the possessions with a basket and a foul on it"
+      - name: is_latest
+        meta: {source: "derived: the newest _ingest_date per season and file"}
+        description: "True on the newest snapshot of the play type and side that season"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+      - name: _source_file
+        description: "Path of the landed payload the row came from"
+
+unit_tests:
+  - name: play_types_keep_every_day_and_mark_the_newest_per_file
+    description: >
+      Isolation landed on two days and spot-ups only on the first, since its totals did not change:
+      both days are kept, and the newest of each is the latest. A traded player has a row per team,
+      and one who is no longer in the newest file has no latest row. A past season landed the same
+      day has its own latest.
+    model: player_day_play_type
+    given:
+      - input: ref('stats_synergyplaytypes')
+        rows:
+          - {league: nba, season: '2026-27', season_id: '22026', request_key: isolation-offensive-regular-season, _ingest_date: 2026-12-22, player_id: P1, team_id: A, play_type: Isolation, type_grouping: Offensive, poss: '10', ppp: '1.1'}
+          - {league: nba, season: '2026-27', season_id: '22026', request_key: isolation-offensive-regular-season, _ingest_date: 2026-12-22, player_id: P2, team_id: A, play_type: Isolation, type_grouping: Offensive, poss: '10', ppp: '0.5'}
+          - {league: nba, season: '2026-27', season_id: '22026', request_key: isolation-offensive-regular-season, _ingest_date: 2026-12-23, player_id: P1, team_id: A, play_type: Isolation, type_grouping: Offensive, poss: '12', ppp: '1.0'}
+          - {league: nba, season: '2026-27', season_id: '22026', request_key: isolation-offensive-regular-season, _ingest_date: 2026-12-23, player_id: P1, team_id: B, play_type: Isolation, type_grouping: Offensive, poss: '11', ppp: '0.9'}
+          - {league: nba, season: '2026-27', season_id: '22026', request_key: spotup-defensive-regular-season, _ingest_date: 2026-12-22, player_id: P1, team_id: A, play_type: Spotup, type_grouping: Defensive, poss: '20', ppp: '0.8'}
+          - {league: nba, season: '2025-26', season_id: '42025', request_key: isolation-offensive-playoffs, _ingest_date: 2026-12-22, player_id: P1, team_id: A, play_type: Isolation, type_grouping: Offensive, poss: '30', ppp: '1.2'}
+    expect:
+      rows:
+        - {season: '2026-27', season_type: regular-season, observed_date: 2026-12-22, player_id: P1, team_id: A, play_type: Isolation, side: offensive, possessions: 10, points_per_possession: 1.1, is_latest: false}
+        - {season: '2026-27', season_type: regular-season, observed_date: 2026-12-22, player_id: P2, team_id: A, play_type: Isolation, side: offensive, possessions: 10, points_per_possession: 0.5, is_latest: false}
+        - {season: '2026-27', season_type: regular-season, observed_date: 2026-12-23, player_id: P1, team_id: A, play_type: Isolation, side: offensive, possessions: 12, points_per_possession: 1.0, is_latest: true}
+        - {season: '2026-27', season_type: regular-season, observed_date: 2026-12-23, player_id: P1, team_id: B, play_type: Isolation, side: offensive, possessions: 11, points_per_possession: 0.9, is_latest: true}
+        - {season: '2026-27', season_type: regular-season, observed_date: 2026-12-22, player_id: P1, team_id: A, play_type: Spotup, side: defensive, possessions: 20, points_per_possession: 0.8, is_latest: true}
+        - {season: '2025-26', season_type: playoffs, observed_date: 2026-12-22, player_id: P1, team_id: A, play_type: Isolation, side: offensive, possessions: 30, points_per_possession: 1.2, is_latest: true}

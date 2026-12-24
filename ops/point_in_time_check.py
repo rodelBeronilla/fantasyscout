@@ -43,6 +43,8 @@ DATED: tuple[tuple[str, str], ...] = (
     ("silver.espn_preseason_adp", "known_date"),
     ("silver.game_lines", "observed_date"),
     ("silver.standings", "observed_date"),
+    ("silver.player_day_play_type", "observed_date"),
+    ("silver.team_day_depth_chart", "observed_date"),
     ("silver.transactions", "transaction_date"),
     ("silver.rosters", "_ingest_date"),
     ("silver.starting_lineups", "game_date"),
