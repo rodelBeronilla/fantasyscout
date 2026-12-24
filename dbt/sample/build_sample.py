@@ -37,6 +37,8 @@ PAYLOADS = [
         for m in ("passing", "rebounding", "possessions", "drives", "speeddistance")
     ),
     ("stats", "leaguehustlestatsplayer", "leaguehustlestatsplayer", "nba", "2025-26", "hustle-2026-01-15"),
+    ("stats", "gamerotation", "gamerotation", "nba", "2026-27", "0022600385"),
+    ("stats", "boxscoresummaryv3", "boxscoresummaryv3", "nba", "2026-27", "0022600385"),
     ("stats", "commonteamroster", "commonteamroster", "wnba", "2026", "1611661319"),
     ("stats", "leaguestandingsv3", "leaguestandingsv3", "wnba", "2026", "regular-season"),
     ("espn", "scoreboard", "scoreboard", "wnba", "2026", "20260924"),

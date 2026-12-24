@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: player_game_stint
+    description: "One row per player per stint on the floor in a game, from the newest landing of the game's rotation. NBA only; a game not collected has no rows."
+    columns:
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "stats_gamerotation.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "stats_gamerotation.team_id"}
+        description: "League team id of the player's team"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "stats_gamerotation.person_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: player_game_key
+        description: "Natural key of the player-game: league, game id and player id"
+      - name: stint_number
+        meta: {source: "derived: position by start, then end"}
+        description: "The player's stints in the game in order, from 1"
+        data_tests: [not_null]
+      - name: start_minute
+        meta: {source: "stats_gamerotation.in_time_real", unit: minutes}
+        description: "Game minute the stint began, from 0 at tip-off; overtime runs on from 48"
+        data_tests: [not_null]
+      - name: end_minute
+        meta: {source: "stats_gamerotation.out_time_real", unit: minutes}
+        description: "Game minute the stint ended"
+        data_tests: [not_null]
+      - name: minutes
+        meta: {source: "derived: end_minute less start_minute", unit: minutes}
+        description: "Length of the stint; 0 where the feed has the player in and out at the same instant"
+        data_tests: [not_null]
+      - name: points
+        meta: {source: "stats_gamerotation.player_pts"}
+        description: "Points the player scored in the stint"
+      - name: plus_minus
+        meta: {source: "stats_gamerotation.pt_diff"}
+        description: "Points the player's team scored less the opponent's during the stint"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+      - name: _source_file
+        description: "Path of the landed payload the row came from"
+
+  - name: player_game_inactive
+    description: "One row per player on a team's inactive list for a game, from the newest landing of the game's summary. The league gives no reason. NBA only."
+    columns:
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "stats_boxscoresummaryv3_inactives.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "stats_boxscoresummaryv3_inactives.team_id"}
+        description: "League team id of the player's team"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "stats_boxscoresummaryv3_inactives.person_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: player_game_key
+        description: "Natural key: league, game id and player id"
+        data_tests: [unique, not_null]
+      - name: player_name
+        meta: {source: "stats_boxscoresummaryv3_inactives.first_name, stats_boxscoresummaryv3_inactives.family_name"}
+        description: "First and family name as the list gives them"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+      - name: _source_file
+        description: "Path of the landed payload the row came from"
+
+unit_tests:
+  - name: stints_come_from_the_newest_landing_in_order
+    description: >
+      A game landed twice: the second landing's stints are the game's, numbered by when they began.
+      Tenths of a second become minutes, and the text "-5.0" a whole number.
+    model: player_game_stint
+    given:
+      - input: ref('stats_gamerotation')
+        rows:
+          - {league: nba, season: '2026-27', request_key: g1, game_id: g1, team_id: A, person_id: P1, in_time_real: '0.0', out_time_real: '28800.0', player_pts: '40', pt_diff: '1.0', _ingest_date: 2026-10-28, _source_file: a}
+          - {league: nba, season: '2026-27', request_key: g1, game_id: g1, team_id: A, person_id: P1, in_time_real: '9080.0', out_time_real: '10970.0', player_pts: '0', pt_diff: '-5.0', _ingest_date: 2026-10-29, _source_file: b}
+          - {league: nba, season: '2026-27', request_key: g1, game_id: g1, team_id: A, person_id: P1, in_time_real: '0.0', out_time_real: '4410.0', player_pts: '9', pt_diff: '7.0', _ingest_date: 2026-10-29, _source_file: b}
+    expect:
+      rows:
+        - {player_id: P1, stint_number: 1, start_minute: 0, end_minute: 7.35, minutes: 7.35, points: 9, plus_minus: 7}
+        - {player_id: P1, stint_number: 2, start_minute: 15.133333333333333, end_minute: 18.283333333333335, minutes: 3.15, points: 0, plus_minus: -5}
