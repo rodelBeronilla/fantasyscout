@@ -458,7 +458,9 @@ def test_a_rollback_holds_until_unpinned(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(not DBT_DB.exists(), reason="dbt sample not built")
-def test_assemble_from_the_dbt_sample(tmp_path: Path) -> None:
+def test_assemble_from_the_dbt_sample(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # the sample's one rotation is of a game outside its schedule, so the step is stood in for
+    monkeypatch.setattr(build_mod, "floor_files", lambda _: {"10": {"g1": {"minutes": 48}}})
     source = DuckDBSource(DBT_DB)
     try:
         build = build_mod.assemble(
@@ -480,6 +482,8 @@ def test_assemble_from_the_dbt_sample(tmp_path: Path) -> None:
         "streamers/nba.columns.json" in build.files
         and "schedule/nba.columns.json" not in build.files
     )
+    assert json.loads(build.files["floor/nba/10.json"]) == {"g1": {"minutes": 48}}
+    assert manifest["floor"] == {"count": 1, "prefix": "floor/"}
     players = [p for p in build.files if p.startswith("players/")]
     assert players and manifest["players"]["count"] == len(players)
     one = json.loads(build.files[players[0]])

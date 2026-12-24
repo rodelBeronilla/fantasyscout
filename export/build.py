@@ -19,6 +19,7 @@ import pyarrow.compute as pc
 
 from export import layout
 from export.encode import columns_of, rows_of, sha256, to_json, to_parquet
+from export.floor import floor_files
 from export.players import PlayerFiles
 from export.source import GoldSource
 from export.store import Store, delete_many, put_many
@@ -195,6 +196,12 @@ def assemble(
             maker.close()
     log(f"  players: {player_count} files")
 
+    # Time on the floor in each team's games, which a player's page reads for the game it shows.
+    floors = floor_files(source)
+    for team_id, payload in floors.items():
+        build.files[f"floor/nba/{team_id}.json"] = to_json(payload)
+    log(f"  floor: {len(floors)} files")
+
     build.manifest = {
         "build_id": build.build_id,
         "created_at": build.created_at,
@@ -206,6 +213,7 @@ def assemble(
         "tables": manifest_tables,
         "files": manifest_files,
         "players": {"count": player_count, "prefix": "players/"},
+        "floor": {"count": len(floors), "prefix": "floor/"},
     }
     return build
 
