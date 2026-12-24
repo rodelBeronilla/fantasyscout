@@ -1,0 +1,235 @@
+version: 2
+
+models:
+  - name: stats_boxscorematchupsv3
+    description: "One row per player with the ball per opponent who guarded them per game, from the v3 matchup box score. NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: game_id
+        description: "Source field `gameId`"
+      - name: home_team_id
+        description: "Source field `homeTeamId`"
+      - name: away_team_id
+        description: "Source field `awayTeamId`"
+      - name: side
+        description: "home or away: the side of the player with the ball"
+      - name: team_id
+        description: "Source field `teamId`: the team of the player with the ball"
+      - name: person_id
+        description: "Source field `personId`: the player with the ball"
+      - name: name_i
+        description: "Source field `nameI`"
+      - name: matchup_person_id
+        description: "Source field `matchups.personId`: the defender"
+      - name: matchup_name_i
+        description: "Source field `matchups.nameI`: the defender"
+      - name: matchup_minutes
+        description: "Source field `matchups.statistics.matchupMinutes`, as minutes and seconds"
+      - name: matchup_minutes_sort
+        description: "Source field `matchups.statistics.matchupMinutesSort`, the same time in seconds"
+      - name: partial_possessions
+        description: "Source field `matchups.statistics.partialPossessions`"
+      - name: percentage_defender_total_time
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.percentageDefenderTotalTime`"
+      - name: percentage_offensive_total_time
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.percentageOffensiveTotalTime`"
+      - name: percentage_total_time_both_on
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.percentageTotalTimeBothOn`"
+      - name: switches_on
+        description: "Source field `matchups.statistics.switchesOn`: 0 in every row sampled, so not a count"
+      - name: player_points
+        description: "Source field `matchups.statistics.playerPoints`"
+      - name: team_points
+        description: "Source field `matchups.statistics.teamPoints`"
+      - name: matchup_assists
+        description: "Source field `matchups.statistics.matchupAssists`"
+      - name: matchup_potential_assists
+        description: "Source field `matchups.statistics.matchupPotentialAssists`: 0 in every row sampled, so not a count"
+      - name: matchup_turnovers
+        description: "Source field `matchups.statistics.matchupTurnovers`"
+      - name: matchup_blocks
+        description: "Source field `matchups.statistics.matchupBlocks`"
+      - name: matchup_field_goals_made
+        description: "Source field `matchups.statistics.matchupFieldGoalsMade`"
+      - name: matchup_field_goals_attempted
+        description: "Source field `matchups.statistics.matchupFieldGoalsAttempted`"
+      - name: matchup_field_goals_percentage
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.matchupFieldGoalsPercentage`"
+      - name: matchup_three_pointers_made
+        description: "Source field `matchups.statistics.matchupThreePointersMade`"
+      - name: matchup_three_pointers_attempted
+        description: "Source field `matchups.statistics.matchupThreePointersAttempted`"
+      - name: matchup_three_pointers_percentage
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.matchupThreePointersPercentage`"
+      - name: help_blocks
+        description: "Source field `matchups.statistics.helpBlocks`: 0 in every row sampled, so not a count"
+      - name: help_field_goals_made
+        description: "Source field `matchups.statistics.helpFieldGoalsMade`: 0 in every row sampled, so not a count"
+      - name: help_field_goals_attempted
+        description: "Source field `matchups.statistics.helpFieldGoalsAttempted`: 0 in every row sampled, so not a count"
+      - name: help_field_goals_percentage
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source field `matchups.statistics.helpFieldGoalsPercentage`: 0 in every row sampled, so not a count"
+      - name: matchup_free_throws_made
+        description: "Source field `matchups.statistics.matchupFreeThrowsMade`"
+      - name: matchup_free_throws_attempted
+        description: "Source field `matchups.statistics.matchupFreeThrowsAttempted`"
+      - name: shooting_fouls
+        description: "Source field `matchups.statistics.shootingFouls`"
+
+  - name: stats_leaguedashptdefend_overall
+    description: "One row per NBA player per game date: every shot by opponents with the player the nearest defender; the request key names the set and the date (overall-YYYY-MM-DD). NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: close_def_person_id
+        description: "Source column `CLOSE_DEF_PERSON_ID`"
+      - name: player_name
+        description: "Source column `PLAYER_NAME`"
+      - name: player_last_team_id
+        description: "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched"
+      - name: player_last_team_abbreviation
+        description: "Source column `PLAYER_LAST_TEAM_ABBREVIATION`"
+      - name: player_position
+        description: "Source column `PLAYER_POSITION`"
+      - name: age
+        description: "Source column `AGE`"
+      - name: gp
+        description: "Source column `GP`"
+      - name: g
+        description: "Source column `G`"
+      - name: freq
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FREQ`"
+      - name: d_fgm
+        description: "Source column `D_FGM`"
+      - name: d_fga
+        description: "Source column `D_FGA`"
+      - name: d_fg_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `D_FG_PCT`"
+      - name: normal_fg_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `NORMAL_FG_PCT`"
+      - name: pct_plusminus
+        description: "Source column `PCT_PLUSMINUS`"
+
+  - name: stats_leaguedashptdefend_three
+    description: "One row per NBA player per game date: three-point shots by opponents with the player the nearest defender; the request key names the set and the date (three-YYYY-MM-DD). NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: close_def_person_id
+        description: "Source column `CLOSE_DEF_PERSON_ID`"
+      - name: player_name
+        description: "Source column `PLAYER_NAME`"
+      - name: player_last_team_id
+        description: "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched"
+      - name: player_last_team_abbreviation
+        description: "Source column `PLAYER_LAST_TEAM_ABBREVIATION`"
+      - name: player_position
+        description: "Source column `PLAYER_POSITION`"
+      - name: age
+        description: "Source column `AGE`"
+      - name: gp
+        description: "Source column `GP`"
+      - name: g
+        description: "Source column `G`"
+      - name: freq
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FREQ`"
+      - name: fg3m
+        description: "Source column `FG3M`"
+      - name: fg3a
+        description: "Source column `FG3A`"
+      - name: fg3_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FG3_PCT`"
+      - name: ns_fg3_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `NS_FG3_PCT`"
+      - name: plusminus
+        description: "Source column `PLUSMINUS`"
+
+  - name: stats_leaguedashptdefend_rim
+    description: "One row per NBA player per game date: shots from less than six feet by opponents with the player the nearest defender; the request key names the set and the date (rim-YYYY-MM-DD). NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: close_def_person_id
+        description: "Source column `CLOSE_DEF_PERSON_ID`"
+      - name: player_name
+        description: "Source column `PLAYER_NAME`"
+      - name: player_last_team_id
+        description: "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched"
+      - name: player_last_team_abbreviation
+        description: "Source column `PLAYER_LAST_TEAM_ABBREVIATION`"
+      - name: player_position
+        description: "Source column `PLAYER_POSITION`"
+      - name: age
+        description: "Source column `AGE`"
+      - name: gp
+        description: "Source column `GP`"
+      - name: g
+        description: "Source column `G`"
+      - name: freq
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `FREQ`"
+      - name: fgm_lt_06
+        description: "Source column `FGM_LT_06`"
+      - name: fga_lt_06
+        description: "Source column `FGA_LT_06`"
+      - name: lt_06_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `LT_06_PCT`"
+      - name: ns_lt_06_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `NS_LT_06_PCT`"
+      - name: plusminus
+        description: "Source column `PLUSMINUS`"

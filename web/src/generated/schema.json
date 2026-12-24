@@ -212,6 +212,18 @@
    ]
   },
   {
+   "about": "Names the games in which the shots a team's players defended are more than five off the shots its opponent took, a team missing from the feed included. In the three games sampled when this was written every team was within one: a shot can have no defender.",
+   "name": "warn_defended_shots",
+   "reads": [
+    "fct_player_game",
+    "fct_player_game_shot_defense"
+   ],
+   "severity": "warn",
+   "tags": [
+    "closure"
+   ]
+  },
+  {
    "about": "Made field goals in play-by-play per player-game equal FGM in the box score.",
    "name": "warn_event_box_agreement",
    "reads": [
@@ -274,6 +286,18 @@
    "severity": "warn",
    "tags": [
     "lineups"
+   ]
+  },
+  {
+   "about": "Names the games whose matchups do not reconcile with the box score, a row per game and team. A team's shots over all matchups come within five of the box score's and its points within ten; everyone who played five minutes was guarded and guarded someone; and nobody's matchup time, on either side of the ball, is below zero or longer than their time on the floor. A team missing from the feed fails all but the last. In the three games sampled when this was written the widest team gaps were one shot and five points, and matchup time was 30% to 48% of floor time.",
+   "name": "warn_matchup_closure",
+   "reads": [
+    "fct_player_game",
+    "fct_player_game_matchup"
+   ],
+   "severity": "warn",
+   "tags": [
+    "closure"
    ]
   },
   {
@@ -445,7 +469,7 @@
   },
   "fantasy_team_change": 0.25
  },
- "generic_tests": 535,
+ "generic_tests": 577,
  "landing": [
   {
    "path": "_ops/ingest_log",
@@ -580,6 +604,12 @@
    ]
   },
   {
+   "path": "stats/boxscorematchupsv3",
+   "read_by": [
+    "stats_boxscorematchupsv3"
+   ]
+  },
+  {
    "path": "stats/boxscoresummaryv3",
    "read_by": [
     "stats_boxscoresummaryv3_inactives"
@@ -607,6 +637,14 @@
    "path": "stats/gamerotation",
    "read_by": [
     "stats_gamerotation"
+   ]
+  },
+  {
+   "path": "stats/leaguedashptdefend",
+   "read_by": [
+    "stats_leaguedashptdefend_overall",
+    "stats_leaguedashptdefend_rim",
+    "stats_leaguedashptdefend_three"
    ]
   },
   {
@@ -4395,6 +4433,327 @@
        "type": "varchar"
       },
       {
+       "description": "Source field `homeTeamId`",
+       "meta": {},
+       "name": "home_team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `awayTeamId`",
+       "meta": {},
+       "name": "away_team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "home or away: the side of the player with the ball",
+       "meta": {},
+       "name": "side",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `teamId`: the team of the player with the ball",
+       "meta": {},
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `personId`: the player with the ball",
+       "meta": {},
+       "name": "person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `nameI`",
+       "meta": {},
+       "name": "name_i",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.personId`: the defender",
+       "meta": {},
+       "name": "matchup_person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.nameI`: the defender",
+       "meta": {},
+       "name": "matchup_name_i",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupMinutes`, as minutes and seconds",
+       "meta": {},
+       "name": "matchup_minutes",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupMinutesSort`, the same time in seconds",
+       "meta": {},
+       "name": "matchup_minutes_sort",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.partialPossessions`",
+       "meta": {},
+       "name": "partial_possessions",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.percentageDefenderTotalTime`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "percentage_defender_total_time",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.percentageOffensiveTotalTime`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "percentage_offensive_total_time",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.percentageTotalTimeBothOn`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "percentage_total_time_both_on",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.switchesOn`: 0 in every row sampled, so not a count",
+       "meta": {},
+       "name": "switches_on",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.playerPoints`",
+       "meta": {},
+       "name": "player_points",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.teamPoints`",
+       "meta": {},
+       "name": "team_points",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupAssists`",
+       "meta": {},
+       "name": "matchup_assists",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupPotentialAssists`: 0 in every row sampled, so not a count",
+       "meta": {},
+       "name": "matchup_potential_assists",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupTurnovers`",
+       "meta": {},
+       "name": "matchup_turnovers",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupBlocks`",
+       "meta": {},
+       "name": "matchup_blocks",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupFieldGoalsMade`",
+       "meta": {},
+       "name": "matchup_field_goals_made",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupFieldGoalsAttempted`",
+       "meta": {},
+       "name": "matchup_field_goals_attempted",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupFieldGoalsPercentage`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "matchup_field_goals_percentage",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupThreePointersMade`",
+       "meta": {},
+       "name": "matchup_three_pointers_made",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupThreePointersAttempted`",
+       "meta": {},
+       "name": "matchup_three_pointers_attempted",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupThreePointersPercentage`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "matchup_three_pointers_percentage",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.helpBlocks`: 0 in every row sampled, so not a count",
+       "meta": {},
+       "name": "help_blocks",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.helpFieldGoalsMade`: 0 in every row sampled, so not a count",
+       "meta": {},
+       "name": "help_field_goals_made",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.helpFieldGoalsAttempted`: 0 in every row sampled, so not a count",
+       "meta": {},
+       "name": "help_field_goals_attempted",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.helpFieldGoalsPercentage`: 0 in every row sampled, so not a count",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "help_field_goals_percentage",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupFreeThrowsMade`",
+       "meta": {},
+       "name": "matchup_free_throws_made",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.matchupFreeThrowsAttempted`",
+       "meta": {},
+       "name": "matchup_free_throws_attempted",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `matchups.statistics.shootingFouls`",
+       "meta": {},
+       "name": "shooting_fouls",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player with the ball per opponent who guarded them per game, from the v3 matchup box score. NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/boxscorematchupsv3"
+     ],
+     "materialized": "incremental",
+     "name": "stats_boxscorematchupsv3",
+     "notes": [
+      "Raw stats `boxscorematchupsv3` payloads parsed to rows: each player with the ball, and under them each defender who guarded them; values stay text until silver. The outer player is the one on offense: their points and shots in the rows add up to their own box score."
+     ],
+     "read_by": [
+      "player_game_matchup"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `gameId`",
+       "meta": {},
+       "name": "game_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "home or away",
        "meta": {},
        "name": "side",
@@ -5288,6 +5647,510 @@
      ],
      "read_by": [
       "player_game_stint"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `CLOSE_DEF_PERSON_ID`",
+       "meta": {},
+       "name": "close_def_person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_NAME`",
+       "meta": {},
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched",
+       "meta": {},
+       "name": "player_last_team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ABBREVIATION`",
+       "meta": {},
+       "name": "player_last_team_abbreviation",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_POSITION`",
+       "meta": {},
+       "name": "player_position",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `AGE`",
+       "meta": {},
+       "name": "age",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `GP`",
+       "meta": {},
+       "name": "gp",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `G`",
+       "meta": {},
+       "name": "g",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FREQ`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "freq",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `D_FGM`",
+       "meta": {},
+       "name": "d_fgm",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `D_FGA`",
+       "meta": {},
+       "name": "d_fga",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `D_FG_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "d_fg_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `NORMAL_FG_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "normal_fg_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PCT_PLUSMINUS`",
+       "meta": {},
+       "name": "pct_plusminus",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per NBA player per game date: every shot by opponents with the player the nearest defender; the request key names the set and the date (overall-YYYY-MM-DD). NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/leaguedashptdefend"
+     ],
+     "materialized": "incremental",
+     "name": "stats_leaguedashptdefend_overall",
+     "notes": [
+      "Raw stats `leaguedashptdefend` payloads for every shot on one game date (request keys overall-<date>), parsed to rows; values stay text until silver. NBA only."
+     ],
+     "read_by": [
+      "player_day_shot_defense"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `CLOSE_DEF_PERSON_ID`",
+       "meta": {},
+       "name": "close_def_person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_NAME`",
+       "meta": {},
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched",
+       "meta": {},
+       "name": "player_last_team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ABBREVIATION`",
+       "meta": {},
+       "name": "player_last_team_abbreviation",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_POSITION`",
+       "meta": {},
+       "name": "player_position",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `AGE`",
+       "meta": {},
+       "name": "age",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `GP`",
+       "meta": {},
+       "name": "gp",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `G`",
+       "meta": {},
+       "name": "g",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FREQ`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "freq",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FGM_LT_06`",
+       "meta": {},
+       "name": "fgm_lt_06",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FGA_LT_06`",
+       "meta": {},
+       "name": "fga_lt_06",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `LT_06_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "lt_06_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `NS_LT_06_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "ns_lt_06_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLUSMINUS`",
+       "meta": {},
+       "name": "plusminus",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per NBA player per game date: shots from less than six feet by opponents with the player the nearest defender; the request key names the set and the date (rim-YYYY-MM-DD). NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/leaguedashptdefend"
+     ],
+     "materialized": "incremental",
+     "name": "stats_leaguedashptdefend_rim",
+     "notes": [
+      "Raw stats `leaguedashptdefend` payloads for shots from less than six feet on one game date (request keys rim-<date>), parsed to rows; values stay text until silver. NBA only."
+     ],
+     "read_by": [
+      "player_day_shot_defense"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `CLOSE_DEF_PERSON_ID`",
+       "meta": {},
+       "name": "close_def_person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_NAME`",
+       "meta": {},
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ID`: the player's team when the payload was fetched",
+       "meta": {},
+       "name": "player_last_team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST_TEAM_ABBREVIATION`",
+       "meta": {},
+       "name": "player_last_team_abbreviation",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_POSITION`",
+       "meta": {},
+       "name": "player_position",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `AGE`",
+       "meta": {},
+       "name": "age",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `GP`",
+       "meta": {},
+       "name": "gp",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `G`",
+       "meta": {},
+       "name": "g",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FREQ`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "freq",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FG3M`",
+       "meta": {},
+       "name": "fg3m",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FG3A`",
+       "meta": {},
+       "name": "fg3a",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `FG3_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "fg3_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `NS_FG3_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "ns_fg3_pct",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLUSMINUS`",
+       "meta": {},
+       "name": "plusminus",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per NBA player per game date: three-point shots by opponents with the player the nearest defender; the request key names the set and the date (three-YYYY-MM-DD). NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/leaguedashptdefend"
+     ],
+     "materialized": "incremental",
+     "name": "stats_leaguedashptdefend_three",
+     "notes": [
+      "Raw stats `leaguedashptdefend` payloads for three-point shots on one game date (request keys three-<date>), parsed to rows; values stay text until silver. NBA only."
+     ],
+     "read_by": [
+      "player_day_shot_defense"
      ],
      "read_by_pages": [],
      "reads": [],
@@ -11552,6 +12415,8 @@
       "fct_event",
       "fct_player_game",
       "fct_player_game_inactive",
+      "fct_player_game_matchup",
+      "fct_player_game_shot_defense",
       "fct_player_game_stint",
       "fct_player_tracking",
       "game_xwalk"
@@ -12280,6 +13145,214 @@
       {
        "description": "An item extracted again replaces every claim of its older landing: the role claim the model no longer makes goes with it. The same player and kind twice in one item keeps the more confident one, and a row with no player is dropped. Values are typed.",
        "name": "player_claims_keep_the_newest_landing_of_each_item_and_one_claim_per_player_and_kind"
+      }
+     ]
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern), from the request key",
+       "meta": {
+        "source": "derived: the date in the request key"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League stats API player id of the defender",
+       "meta": {
+        "source": "stats_leaguedashptdefend_overall.close_def_person_id, stats_leaguedashptdefend_three.close_def_person_id, stats_leaguedashptdefend_rim.close_def_person_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Natural key: league, game date and player id",
+       "meta": {},
+       "name": "player_day_key",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Shots opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_overall.d_fgm"
+       },
+       "name": "defended_field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_overall.d_fga"
+       },
+       "name": "defended_field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_overall.d_fg_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_overall.normal_fg_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_field_goal_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Threes opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_three.fg3m"
+       },
+       "name": "defended_three_pointers_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_three.fg3a"
+       },
+       "name": "defended_three_pointers_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_three.fg3_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_three_pointer_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_three.ns_fg3_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_three_pointer_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Shots from inside six feet opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_rim.fgm_lt_06"
+       },
+       "name": "defended_rim_field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots from inside six feet opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "stats_leaguedashptdefend_rim.fga_lt_06"
+       },
+       "name": "defended_rim_field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_rim.lt_06_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_rim_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "stats_leaguedashptdefend_rim.ns_lt_06_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_rim_field_goal_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Ingest date of the newest landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "One row per NBA player per game date: how opponents shot with the player the nearest defender, on every shot, on threes and from inside six feet. From the newest landing of each set. A player who defended no shot, and a date not collected, have no row. NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "player_day_shot_defense",
+     "notes": [
+      "One row per NBA player per game date: the opponents' shots with this player the nearest defender, all of them, the threes, and those from inside six feet. The source has no per-game form, so each set is landed one game date at a time (request keys like rim-2026-12-22), and a date's rows all come from its newest landing. The source leaves a player out of a set in which they defended no shot: that is 0 when the date's set was collected and null when it was not. A player who defended no shot at all has no row."
+     ],
+     "read_by": [
+      "fct_player_game_shot_defense"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "stats_leaguedashptdefend_overall",
+      "stats_leaguedashptdefend_rim",
+      "stats_leaguedashptdefend_three"
+     ],
+     "unit_tests": [
+      {
+       "description": "On the 22nd all shots and threes were collected and shots inside six feet were not. P2 defended no three, which is 0; nobody's shots inside six feet are known, which is null.",
+       "name": "a_set_not_collected_is_null_and_a_set_without_the_player_is_zero"
       }
      ]
     },
@@ -13323,6 +14396,7 @@
       "event_lineups",
       "fct_event",
       "fct_player_game",
+      "fct_player_game_shot_defense",
       "fct_player_tracking",
       "player_game_reconciliation",
       "player_xwalk",
@@ -13436,6 +14510,285 @@
       "stats_boxscoresummaryv3_inactives"
      ],
      "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the player with the ball",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id of the player with the ball",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.person_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the defender: the game's other team",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.home_team_id, stats_boxscorematchupsv3.away_team_id"
+       },
+       "name": "defender_team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id of the defender",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_person_id"
+       },
+       "name": "defender_player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Natural key: league, game id, player id and defender id",
+       "meta": {},
+       "name": "player_game_matchup_key",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Time the source has this defender on the player, in minutes. Not time on the floor: only the part of a possession with a defender assigned counts",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_minutes_sort",
+        "unit": "minutes"
+       },
+       "name": "matchup_minutes",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Possessions the defender was on the player, counted in parts: a possession two defenders shared is split between them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.partial_possessions"
+       },
+       "name": "partial_possessions",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the player's matchup time in the game that was against this defender",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.percentage_offensive_total_time",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "matchup_minutes_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the defender's matchup time in the game that was on this player",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.percentage_defender_total_time",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defender_matchup_minutes_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the time both were on the floor that the defender was on the player, as the source gives it; it does not say which time it counts",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.percentage_total_time_both_on",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "shared_time_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Points the player scored with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.player_points"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points the player's whole team scored with this defender on the player; rows overlap, so they do not add up to the team's score",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.team_points"
+       },
+       "name": "team_points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots the player made with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_field_goals_made"
+       },
+       "name": "field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots the player took with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_field_goals_attempted"
+       },
+       "name": "field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes the player made with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_three_pointers_made"
+       },
+       "name": "three_pointers_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes the player took with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_three_pointers_attempted"
+       },
+       "name": "three_pointers_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Free throws the player made that the source puts to this defender",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_free_throws_made"
+       },
+       "name": "free_throws_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Free throws the player took that the source puts to this defender",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_free_throws_attempted"
+       },
+       "name": "free_throws_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Assists the player made with this defender on them",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_assists"
+       },
+       "name": "assists",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Turnovers the player made with this defender on them; about one in seven has no defender and is in no row",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_turnovers"
+       },
+       "name": "turnovers",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "The player's shots this defender blocked",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.matchup_blocks"
+       },
+       "name": "defender_blocks",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shooting fouls the source puts to this defender on the player",
+       "meta": {
+        "source": "stats_boxscorematchupsv3.shooting_fouls"
+       },
+       "name": "defender_shooting_fouls",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Path of the landed payload the row came from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player with the ball per opponent who guarded them per game, from the newest landing of the game's matchups. NBA only; a game not collected has no rows.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "player_game_matchup",
+     "notes": [
+      "One row per player with the ball, per opponent who guarded them, per game, typed, from the league's matchup feed. A game's matchups all come from its newest landing. The feed fills neither switches, nor help defense, nor potential assists: they are 0 in every row, so they stay in bronze."
+     ],
+     "read_by": [
+      "fct_player_game_matchup"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "stats_boxscorematchupsv3"
+     ],
+     "unit_tests": [
+      {
+       "description": "A game landed twice: only the second landing's matchups count, though the first had one more. Seconds become minutes, and the defender is on the game's other team, for both sides.",
+       "name": "matchups_come_from_the_newest_landing"
+      }
+     ]
     },
     {
      "checks": [],
@@ -17927,6 +19280,8 @@
       "fct_player_claim",
       "fct_player_game",
       "fct_player_game_inactive",
+      "fct_player_game_matchup",
+      "fct_player_game_shot_defense",
       "fct_player_game_stint",
       "fct_player_rss_item",
       "fct_player_salary",
@@ -20172,7 +21527,9 @@
       "assert_completeness",
       "assert_freshness_in_season",
       "assert_player_week_totals",
+      "warn_defended_shots",
       "warn_event_box_agreement",
+      "warn_matchup_closure",
       "warn_minutes_closure",
       "warn_stint_minutes",
       "warn_team_turnovers"
@@ -21031,6 +22388,639 @@
       "player_game_inactive"
      ],
      "unit_tests": []
+    },
+    {
+     "checks": [
+      "warn_matchup_closure"
+     ],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, game, player and defender",
+       "meta": {},
+       "name": "player_game_matchup_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Player-game of the player with the ball (fct_player_game)",
+       "meta": {},
+       "name": "player_game_sk",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Player-game of the defender (fct_player_game)",
+       "meta": {},
+       "name": "defender_player_game_sk",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the player has no box score by the game's date and is on no roster"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The defender's stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the defender has no box score by the game's date and is on no roster"
+       },
+       "name": "defender_player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Game (dim_game)",
+       "meta": {},
+       "name": "game_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season of the player with the ball (dim_team)",
+       "meta": {},
+       "name": "team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season of the defender (dim_team)",
+       "meta": {},
+       "name": "defender_team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "player_game_matchup.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern)",
+       "meta": {
+        "source": "games.game_date"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id of the player with the ball",
+       "meta": {
+        "source": "player_game_matchup.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id of the player with the ball",
+       "meta": {
+        "source": "player_game_matchup.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the defender",
+       "meta": {
+        "source": "player_game_matchup.defender_team_id"
+       },
+       "name": "defender_team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id of the defender",
+       "meta": {
+        "source": "player_game_matchup.defender_player_id"
+       },
+       "name": "defender_player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Time the source has this defender on the player, in minutes. Not time on the floor: only the part of a possession with a defender assigned counts",
+       "meta": {
+        "source": "player_game_matchup.matchup_minutes",
+        "unit": "minutes"
+       },
+       "name": "matchup_minutes",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Possessions the defender was on the player, counted in parts: a possession two defenders shared is split between them",
+       "meta": {
+        "source": "player_game_matchup.partial_possessions"
+       },
+       "name": "partial_possessions",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the player's matchup time in the game that was against this defender",
+       "meta": {
+        "source": "player_game_matchup.matchup_minutes_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "matchup_minutes_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the defender's matchup time in the game that was on this player",
+       "meta": {
+        "source": "player_game_matchup.defender_matchup_minutes_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defender_matchup_minutes_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Share of the time both were on the floor that the defender was on the player, as the source gives it; it does not say which time it counts",
+       "meta": {
+        "source": "player_game_matchup.shared_time_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "shared_time_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Points the player scored with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.points"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points the player's whole team scored with this defender on the player; rows overlap, so they do not add up to the team's score",
+       "meta": {
+        "source": "player_game_matchup.team_points"
+       },
+       "name": "team_points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots the player made with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.field_goals_made"
+       },
+       "name": "field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots the player took with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.field_goals_attempted"
+       },
+       "name": "field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes the player made with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.three_pointers_made"
+       },
+       "name": "three_pointers_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes the player took with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.three_pointers_attempted"
+       },
+       "name": "three_pointers_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Free throws the player made that the source puts to this defender",
+       "meta": {
+        "source": "player_game_matchup.free_throws_made"
+       },
+       "name": "free_throws_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Free throws the player took that the source puts to this defender",
+       "meta": {
+        "source": "player_game_matchup.free_throws_attempted"
+       },
+       "name": "free_throws_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Assists the player made with this defender on them",
+       "meta": {
+        "source": "player_game_matchup.assists"
+       },
+       "name": "assists",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Turnovers the player made with this defender on them; about one in seven has no defender and is in no row",
+       "meta": {
+        "source": "player_game_matchup.turnovers"
+       },
+       "name": "turnovers",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "The player's shots this defender blocked",
+       "meta": {
+        "source": "player_game_matchup.defender_blocks"
+       },
+       "name": "defender_blocks",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shooting fouls the source puts to this defender on the player",
+       "meta": {
+        "source": "player_game_matchup.defender_shooting_fouls"
+       },
+       "name": "defender_shooting_fouls",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × game × defender: who guarded each player, for how long, and what was scored meanwhile. Matchup time is not floor time, and one possession can be split over several defenders. NBA only; a game whose matchups have not been collected has no rows.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "game_id",
+       "player_id",
+       "defender_player_id"
+      ],
+      "key": "player_game_matchup_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_game_matchup",
+     "notes": [
+      "Player x game x defender: who guarded each player, for how long, and what the player and their team scored meanwhile. Read by player_id for who guarded a player, by defender_player_id for whom a player guarded. NBA only. A game whose matchups have not been collected has no rows.",
+      "What it does not say:",
+      "- Matchup minutes are not minutes on the floor. The source times only the part of a possession in which it has a defender on the player, so in three sampled games a player's matchups came to 38% of the box score's minutes.",
+      "- One possession can count in several rows: when the defender changes, each gets the part they had (partial possessions). The source does not say which changes were switches.",
+      "- A shot counts against the defender the source has on the player, who need not be the one nearest the shot: that is fct_player_game_shot_defense, and the two differ for most players.",
+      "- Points fall a little short of the box score's: some free throws and a few shots have no defender. Turnovers fall further short, and assists can come to one more or less."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "dim_player",
+      "games",
+      "player_game_matchup"
+     ],
+     "unit_tests": []
+    },
+    {
+     "checks": [
+      "warn_defended_shots"
+     ],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, game and player (fct_player_game's)",
+       "meta": {},
+       "name": "player_game_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the player has no box score by the game's date and is on no roster"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Game (dim_game)",
+       "meta": {},
+       "name": "game_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {},
+       "name": "team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id: the game the player's box score puts on the date",
+       "meta": {
+        "source": "player_game_box.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern)",
+       "meta": {
+        "source": "player_day_shot_defense.game_date"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id of the player's team in that game",
+       "meta": {
+        "source": "player_game_box.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id of the defender",
+       "meta": {
+        "source": "player_day_shot_defense.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Shots opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_field_goals_made"
+       },
+       "name": "defended_field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_field_goals_attempted"
+       },
+       "name": "defended_field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_field_goal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_field_goal_normal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_field_goal_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Threes opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_three_pointers_made"
+       },
+       "name": "defended_three_pointers_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Threes opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_three_pointers_attempted"
+       },
+       "name": "defended_three_pointers_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_three_pointer_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_three_pointer_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_three_pointer_normal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_three_pointer_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Shots from inside six feet opponents made with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_rim_field_goals_made"
+       },
+       "name": "defended_rim_field_goals_made",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Shots from inside six feet opponents took with the player the nearest defender",
+       "meta": {
+        "null_when": "the date's set was not collected",
+        "source": "player_day_shot_defense.defended_rim_field_goals_attempted"
+       },
+       "name": "defended_rim_field_goals_attempted",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Made over attempted of those shots",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_rim_field_goal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_rim_field_goal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "What the shooters of those shots usually make of such shots, as the source works it out",
+       "meta": {
+        "null_when": "the player defended none, or the date's set was not collected",
+        "source": "player_day_shot_defense.defended_rim_field_goal_normal_pct",
+        "unit": "ratio 0 to 1"
+       },
+       "name": "defended_rim_field_goal_normal_pct",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Ingest date of the newest landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × game: how opponents shot with the player the nearest defender, on every shot, on threes and from inside six feet, next to what those shooters usually make. NBA only; a player who defended no shot, and a date not collected, have no row.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "game_id",
+       "player_id"
+      ],
+      "key": "player_game_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_game_shot_defense",
+     "notes": [
+      "Player x game: how opponents shot with this player the nearest defender, next to what those shooters usually make. NBA only. The source reports by game date; a player plays at most one game a day, so the game and the team come from the player's box score on that date (the source's own team is the player's team when it was fetched).",
+      "The nearest defender is not always the one guarding the shooter (fct_player_game_matchup), and one game is a handful of shots. A shot with no defender recorded is in nobody's row. A player who defended no shot has no row, and neither does a date that was not collected."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "dim_player",
+      "games",
+      "player_day_shot_defense",
+      "player_game_box"
+     ],
+     "unit_tests": [
+      {
+       "description": "P1 played for A on the 22nd and for B on the 24th: each date's shots go to the game and team of that date's box score. P2 has defended shots and no box score, so no row.",
+       "name": "shot_defense_takes_the_game_and_team_from_the_box_score"
+      }
+     ]
     },
     {
      "checks": [],
@@ -30975,6 +32965,54 @@
    "to": "dim_team"
   },
   {
+   "column": "defender_player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_matchup",
+   "to": "dim_player"
+  },
+  {
+   "column": "defender_team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_matchup",
+   "to": "dim_team"
+  },
+  {
+   "column": "game_sk",
+   "field": "game_sk",
+   "from": "fct_player_game_matchup",
+   "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_matchup",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_matchup",
+   "to": "dim_team"
+  },
+  {
+   "column": "game_sk",
+   "field": "game_sk",
+   "from": "fct_player_game_shot_defense",
+   "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_shot_defense",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_shot_defense",
+   "to": "dim_team"
+  },
+  {
    "column": "game_sk",
    "field": "game_sk",
    "from": "fct_player_game_stint",
@@ -31401,11 +33439,13 @@
    "cadence": "daily, morning and evening; backfills by season (ingest.yml, backfill.yml)",
    "folders": [
     "stats/boxscoreadvancedv3",
+    "stats/boxscorematchupsv3",
     "stats/boxscoresummaryv3",
     "stats/boxscoretraditionalv3",
     "stats/commonallplayers",
     "stats/commonteamroster",
     "stats/gamerotation",
+    "stats/leaguedashptdefend",
     "stats/leaguedashptstats",
     "stats/leaguegamelog",
     "stats/leaguehustlestatsplayer",
@@ -31534,6 +33574,11 @@
    "description": "An overtime game of 53 minutes. P1 went off for good at minute 23 after two stints, 30 minutes before the end; P2 came off the bench and finished the game. Another game's length is its own.",
    "model": "fct_player_game_floor_time",
    "name": "floor_time_measures_against_the_whole_game"
+  },
+  {
+   "description": "P1 played for A on the 22nd and for B on the 24th: each date's shots go to the game and team of that date's box score. P2 has defended shots and no box score, so no row.",
+   "model": "fct_player_game_shot_defense",
+   "name": "shot_defense_takes_the_game_and_team_from_the_box_score"
   },
   {
    "description": "Each source and bookmaker keeps its last line before the start; a snapshot after the start and a quote without a league player are left out. The consensus averages the bookmakers' lines and vig-free over probabilities, counting DraftKings once although both sources carry it (The Odds API's quote on a tie).",
@@ -31754,6 +33799,16 @@
    "description": "An item extracted again replaces every claim of its older landing: the role claim the model no longer makes goes with it. The same player and kind twice in one item keeps the more confident one, and a row with no player is dropped. Values are typed.",
    "model": "player_claims",
    "name": "player_claims_keep_the_newest_landing_of_each_item_and_one_claim_per_player_and_kind"
+  },
+  {
+   "description": "On the 22nd all shots and threes were collected and shots inside six feet were not. P2 defended no three, which is 0; nobody's shots inside six feet are known, which is null.",
+   "model": "player_day_shot_defense",
+   "name": "a_set_not_collected_is_null_and_a_set_without_the_player_is_zero"
+  },
+  {
+   "description": "A game landed twice: only the second landing's matchups count, though the first had one more. Seconds become minutes, and the defender is on the game's other team, for both sides.",
+   "model": "player_game_matchup",
+   "name": "matchups_come_from_the_newest_landing"
   },
   {
    "description": "ADR 0005's rules (#397): counts equal and minutes within half a minute is exact, within one minute minor, anything more or any count apart a conflict; a player neither source has on the floor (the league writes zeros, ESPN nothing) is exact.",

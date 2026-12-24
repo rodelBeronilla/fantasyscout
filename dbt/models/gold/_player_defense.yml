@@ -1,0 +1,245 @@
+version: 2
+
+models:
+  - name: fct_player_game_matchup
+    description: "Player × game × defender: who guarded each player, for how long, and what was scored meanwhile. Matchup time is not floor time, and one possession can be split over several defenders. NBA only; a game whose matchups have not been collected has no rows."
+    columns:
+      - name: player_game_matchup_sk
+        description: "Surrogate key: one row per league, game, player and defender"
+        data_tests: [unique, not_null]
+      - name: player_game_sk
+        description: "Player-game of the player with the ball (fct_player_game)"
+        data_tests: [not_null]
+      - name: defender_player_game_sk
+        description: "Player-game of the defender (fct_player_game)"
+        data_tests: [not_null]
+      - name: player_sk
+        meta: {null_when: "the player has no box score by the game's date and is on no roster"}
+        description: "Stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: defender_player_sk
+        meta: {null_when: "the defender has no box score by the game's date and is on no roster"}
+        description: "The defender's stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: game_sk
+        description: "Game (dim_game)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_game')
+              field: game_sk
+      - name: team_sk
+        description: "Team-season of the player with the ball (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: defender_team_sk
+        description: "Team-season of the defender (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "player_game_matchup.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: game_date
+        meta: {source: "games.game_date"}
+        description: "Date of the game (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "player_game_matchup.team_id"}
+        description: "League team id of the player with the ball"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "player_game_matchup.player_id"}
+        description: "League stats API player id of the player with the ball"
+        data_tests: [not_null]
+      - name: defender_team_id
+        meta: {source: "player_game_matchup.defender_team_id"}
+        description: "League team id of the defender"
+        data_tests: [not_null]
+      - name: defender_player_id
+        meta: {source: "player_game_matchup.defender_player_id"}
+        description: "League stats API player id of the defender"
+        data_tests: [not_null]
+      - name: matchup_minutes
+        meta: {source: "player_game_matchup.matchup_minutes", unit: minutes}
+        description: "Time the source has this defender on the player, in minutes. Not time on the floor: only the part of a possession with a defender assigned counts"
+        data_tests: [not_null]
+      - name: partial_possessions
+        meta: {source: "player_game_matchup.partial_possessions"}
+        description: "Possessions the defender was on the player, counted in parts: a possession two defenders shared is split between them"
+      - name: matchup_minutes_pct
+        meta: {source: "player_game_matchup.matchup_minutes_pct", unit: "ratio 0 to 1"}
+        description: "Share of the player's matchup time in the game that was against this defender"
+      - name: defender_matchup_minutes_pct
+        meta: {source: "player_game_matchup.defender_matchup_minutes_pct", unit: "ratio 0 to 1"}
+        description: "Share of the defender's matchup time in the game that was on this player"
+      - name: shared_time_pct
+        meta: {source: "player_game_matchup.shared_time_pct", unit: "ratio 0 to 1"}
+        description: "Share of the time both were on the floor that the defender was on the player, as the source gives it; it does not say which time it counts"
+      - name: points
+        meta: {source: "player_game_matchup.points"}
+        description: "Points the player scored with this defender on them"
+      - name: team_points
+        meta: {source: "player_game_matchup.team_points"}
+        description: "Points the player's whole team scored with this defender on the player; rows overlap, so they do not add up to the team's score"
+      - name: field_goals_made
+        meta: {source: "player_game_matchup.field_goals_made"}
+        description: "Shots the player made with this defender on them"
+      - name: field_goals_attempted
+        meta: {source: "player_game_matchup.field_goals_attempted"}
+        description: "Shots the player took with this defender on them"
+      - name: three_pointers_made
+        meta: {source: "player_game_matchup.three_pointers_made"}
+        description: "Threes the player made with this defender on them"
+      - name: three_pointers_attempted
+        meta: {source: "player_game_matchup.three_pointers_attempted"}
+        description: "Threes the player took with this defender on them"
+      - name: free_throws_made
+        meta: {source: "player_game_matchup.free_throws_made"}
+        description: "Free throws the player made that the source puts to this defender"
+      - name: free_throws_attempted
+        meta: {source: "player_game_matchup.free_throws_attempted"}
+        description: "Free throws the player took that the source puts to this defender"
+      - name: assists
+        meta: {source: "player_game_matchup.assists"}
+        description: "Assists the player made with this defender on them"
+      - name: turnovers
+        meta: {source: "player_game_matchup.turnovers"}
+        description: "Turnovers the player made with this defender on them; about one in seven has no defender and is in no row"
+      - name: defender_blocks
+        meta: {source: "player_game_matchup.defender_blocks"}
+        description: "The player's shots this defender blocked"
+      - name: defender_shooting_fouls
+        meta: {source: "player_game_matchup.defender_shooting_fouls"}
+        description: "Shooting fouls the source puts to this defender on the player"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+
+  - name: fct_player_game_shot_defense
+    description: "Player × game: how opponents shot with the player the nearest defender, on every shot, on threes and from inside six feet, next to what those shooters usually make. NBA only; a player who defended no shot, and a date not collected, have no row."
+    columns:
+      - name: player_game_sk
+        description: "Surrogate key: one row per league, game and player (fct_player_game's)"
+        data_tests: [unique, not_null]
+      - name: player_sk
+        meta: {null_when: "the player has no box score by the game's date and is on no roster"}
+        description: "Stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: game_sk
+        description: "Game (dim_game)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_game')
+              field: game_sk
+      - name: team_sk
+        description: "Team-season (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "player_game_box.game_id"}
+        description: "League stats API game id: the game the player's box score puts on the date"
+        data_tests: [not_null]
+      - name: game_date
+        meta: {source: "player_day_shot_defense.game_date"}
+        description: "Date of the game (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "player_game_box.team_id"}
+        description: "League team id of the player's team in that game"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "player_day_shot_defense.player_id"}
+        description: "League stats API player id of the defender"
+        data_tests: [not_null]
+      - name: defended_field_goals_made
+        meta: {source: "player_day_shot_defense.defended_field_goals_made", null_when: "the date's set was not collected"}
+        description: "Shots opponents made with the player the nearest defender"
+      - name: defended_field_goals_attempted
+        meta: {source: "player_day_shot_defense.defended_field_goals_attempted", null_when: "the date's set was not collected"}
+        description: "Shots opponents took with the player the nearest defender"
+      - name: defended_field_goal_pct
+        meta: {source: "player_day_shot_defense.defended_field_goal_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "Made over attempted of those shots"
+      - name: defended_field_goal_normal_pct
+        meta: {source: "player_day_shot_defense.defended_field_goal_normal_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "What the shooters of those shots usually make of such shots, as the source works it out"
+      - name: defended_three_pointers_made
+        meta: {source: "player_day_shot_defense.defended_three_pointers_made", null_when: "the date's set was not collected"}
+        description: "Threes opponents made with the player the nearest defender"
+      - name: defended_three_pointers_attempted
+        meta: {source: "player_day_shot_defense.defended_three_pointers_attempted", null_when: "the date's set was not collected"}
+        description: "Threes opponents took with the player the nearest defender"
+      - name: defended_three_pointer_pct
+        meta: {source: "player_day_shot_defense.defended_three_pointer_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "Made over attempted of those shots"
+      - name: defended_three_pointer_normal_pct
+        meta: {source: "player_day_shot_defense.defended_three_pointer_normal_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "What the shooters of those shots usually make of such shots, as the source works it out"
+      - name: defended_rim_field_goals_made
+        meta: {source: "player_day_shot_defense.defended_rim_field_goals_made", null_when: "the date's set was not collected"}
+        description: "Shots from inside six feet opponents made with the player the nearest defender"
+      - name: defended_rim_field_goals_attempted
+        meta: {source: "player_day_shot_defense.defended_rim_field_goals_attempted", null_when: "the date's set was not collected"}
+        description: "Shots from inside six feet opponents took with the player the nearest defender"
+      - name: defended_rim_field_goal_pct
+        meta: {source: "player_day_shot_defense.defended_rim_field_goal_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "Made over attempted of those shots"
+      - name: defended_rim_field_goal_normal_pct
+        meta: {source: "player_day_shot_defense.defended_rim_field_goal_normal_pct", null_when: "the player defended none, or the date's set was not collected", unit: "ratio 0 to 1"}
+        description: "What the shooters of those shots usually make of such shots, as the source works it out"
+      - name: _ingest_date
+        description: "Ingest date of the newest landing the row came from"
+
+unit_tests:
+  - name: shot_defense_takes_the_game_and_team_from_the_box_score
+    description: >
+      P1 played for A on the 22nd and for B on the 24th: each date's shots go to the game and team
+      of that date's box score. P2 has defended shots and no box score, so no row.
+    model: fct_player_game_shot_defense
+    given:
+      - input: ref('player_day_shot_defense')
+        rows:
+          - {league: nba, season: '2026-27', game_date: 2026-12-22, player_id: P1, defended_field_goals_attempted: 18}
+          - {league: nba, season: '2026-27', game_date: 2026-12-24, player_id: P1, defended_field_goals_attempted: 7}
+          - {league: nba, season: '2026-27', game_date: 2026-12-22, player_id: P2, defended_field_goals_attempted: 4}
+      - input: ref('player_game_box')
+        rows:
+          - {league: nba, season: '2026-27', game_id: g1, player_id: P1, team_id: A}
+          - {league: nba, season: '2026-27', game_id: g2, player_id: P1, team_id: B}
+      - input: ref('games')
+        rows:
+          - {league: nba, game_id: g1, game_date: 2026-12-22}
+          - {league: nba, game_id: g2, game_date: 2026-12-24}
+      - input: ref('dim_player')
+        rows: []
+    expect:
+      rows:
+        - {game_id: g1, player_id: P1, team_id: A, defended_field_goals_attempted: 18}
+        - {game_id: g2, player_id: P1, team_id: B, defended_field_goals_attempted: 7}
