@@ -715,11 +715,12 @@ describe('the private tables and the owner sign-in', () => {
   const table = `${ORIGIN}/data/builds/b1/fct_event/wnba-2026.parquet`;
   beforeEach(async () => {
     await env.DATA.put('builds/b1/fct_event/wnba-2026.parquet', body);
+    await env.DATA.put('builds/b1/floor/nba/10.json', '{}');
     await env.DATA.put('builds/b1/board/wnba.json', '[]', { httpMetadata: { contentType: 'application/json' } });
   });
 
   it('keeps every Parquet table from anyone but the owner, however the name is written', async () => {
-    for (const path of ['builds/b1/fct_event/wnba-2026.parquet', 'builds/b1/fct_event/wnba-2026.parque%74', 'builds/b1/fct_event/WNBA-2026.PARQUET']) {
+    for (const path of ['builds/b1/fct_event/wnba-2026.parquet', 'builds/b1/fct_event/wnba-2026.parque%74', 'builds/b1/fct_event/WNBA-2026.PARQUET', 'builds/b1/floor/nba/10.json', 'builds/b1/fl%6For/nba/10.json']) {
       const res = await SELF.fetch(`${ORIGIN}/data/${path}`);
       expect(res.status, path).toBe(401);
       expect(res.headers.get('cache-control')).toBe('private, no-store');
