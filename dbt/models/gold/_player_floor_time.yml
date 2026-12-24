@@ -1,0 +1,218 @@
+version: 2
+
+models:
+  - name: fct_player_game_stint
+    description: "Player × game × stint: when each player was on the floor, with their points and the point difference in it. NBA only; a game whose rotation has not been collected has no rows."
+    columns:
+      - name: player_game_stint_sk
+        description: "Surrogate key: one row per league, game, player and stint"
+        data_tests: [unique, not_null]
+      - name: player_game_sk
+        description: "Player-game (fct_player_game)"
+        data_tests: [not_null]
+      - name: player_sk
+        meta: {null_when: "the player has no box score by the game's date and is on no roster"}
+        description: "Stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: game_sk
+        description: "Game (dim_game)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_game')
+              field: game_sk
+      - name: team_sk
+        description: "Team-season (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "player_game_stint.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: game_date
+        meta: {source: "games.game_date"}
+        description: "Date of the game (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "player_game_stint.team_id"}
+        description: "League team id of the player's team"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "player_game_stint.player_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: stint_number
+        meta: {source: "player_game_stint.stint_number"}
+        description: "The player's stints in the game in order, from 1"
+        data_tests: [not_null]
+      - name: start_minute
+        meta: {source: "player_game_stint.start_minute", unit: minutes}
+        description: "Game minute the stint began, from 0 at tip-off; overtime runs on from 48"
+        data_tests: [not_null]
+      - name: end_minute
+        meta: {source: "player_game_stint.end_minute", unit: minutes}
+        description: "Game minute the stint ended"
+        data_tests: [not_null]
+      - name: minutes
+        meta: {source: "player_game_stint.minutes", unit: minutes}
+        description: "Length of the stint; 0 where the feed has the player in and out at the same instant"
+        data_tests: [not_null]
+      - name: points
+        meta: {source: "player_game_stint.points"}
+        description: "Points the player scored in the stint"
+      - name: plus_minus
+        meta: {source: "player_game_stint.plus_minus"}
+        description: "Points the player's team scored less the opponent's during the stint"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+
+  - name: fct_player_game_floor_time
+    description: "Player × game: first time on, last time off, the game's length and how much of it was left when the player last went off. Facts only, no reason. NBA only; a player-game without stints has no row."
+    columns:
+      - name: player_game_sk
+        description: "Surrogate key: one row per league, game and player (fct_player_game's)"
+        data_tests: [unique, not_null]
+      - name: player_sk
+        meta: {null_when: "the player has no box score by the game's date and is on no roster"}
+        description: "Stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: game_sk
+        description: "Game (dim_game)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_game')
+              field: game_sk
+      - name: team_sk
+        description: "Team-season (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "fct_player_game_stint.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: game_date
+        meta: {source: "fct_player_game_stint.game_date"}
+        description: "Date of the game (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "fct_player_game_stint.team_id"}
+        description: "League team id of the player's team"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "fct_player_game_stint.player_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: stints
+        meta: {source: "derived: rows of fct_player_game_stint"}
+        description: "Times the player was on the floor; out and back in at one stoppage counts as two"
+      - name: minutes
+        meta: {source: "derived: sum of the stints' minutes", unit: minutes}
+        description: "Minutes on the floor: the stints added up"
+      - name: first_in_minute
+        meta: {source: "derived: earliest start_minute", unit: minutes}
+        description: "Game minute the player first came on; 0 for a starter"
+      - name: last_out_minute
+        meta: {source: "derived: latest end_minute", unit: minutes}
+        description: "Game minute the player last went off; the game's length for one on the floor at the end"
+      - name: game_minutes
+        meta: {source: "derived: latest end_minute of any player in the game", unit: minutes}
+        description: "The game's length: 48, and 5 more per overtime"
+      - name: minutes_left_after_last_out
+        meta: {source: "derived: game_minutes less last_out_minute", unit: minutes}
+        description: "Minutes of the game left when the player last went off; 0 for one on the floor at the end"
+      - name: _ingest_date
+        description: "Ingest date of the newest landing the row came from"
+
+  - name: fct_player_game_inactive
+    description: "Player × game: the players on each team's inactive list. The league gives no reason. Not everyone who was out: a player who dressed or was listed and did not play is in fct_player_game with a comment. A game without rows had no inactive player or has not been collected. NBA only."
+    columns:
+      - name: player_game_sk
+        description: "Surrogate key: one row per league, game and player"
+        data_tests: [unique, not_null]
+      - name: player_sk
+        meta: {null_when: "the player has no box score by the game's date and is on no roster"}
+        description: "Stint with the team the game falls in (dim_player)"
+        data_tests:
+          - relationships:
+              to: ref('dim_player')
+              field: player_sk
+      - name: game_sk
+        description: "Game (dim_game)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_game')
+              field: game_sk
+      - name: team_sk
+        description: "Team-season (dim_team)"
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_sk
+      - name: league
+        description: "nba (the feed is collected for the NBA only)"
+      - name: season
+        description: "Season label (2026-27)"
+      - name: game_id
+        meta: {source: "player_game_inactive.game_id"}
+        description: "League stats API game id"
+        data_tests: [not_null]
+      - name: game_date
+        meta: {source: "games.game_date"}
+        description: "Date of the game (Eastern)"
+        data_tests: [not_null]
+      - name: team_id
+        meta: {source: "player_game_inactive.team_id"}
+        description: "League team id of the player's team"
+        data_tests: [not_null]
+      - name: player_id
+        meta: {source: "player_game_inactive.player_id"}
+        description: "League stats API player id"
+        data_tests: [not_null]
+      - name: player_name
+        meta: {source: "player_game_inactive.player_name"}
+        description: "The player's name as the list gives it"
+      - name: _ingest_date
+        description: "Ingest date of the landing the row came from"
+
+unit_tests:
+  - name: floor_time_measures_against_the_whole_game
+    description: >
+      An overtime game of 53 minutes. P1 went off for good at minute 23 after two stints, 30
+      minutes before the end; P2 came off the bench and finished the game. Another game's length
+      is its own.
+    model: fct_player_game_floor_time
+    given:
+      - input: ref('fct_player_game_stint')
+        rows:
+          - {league: nba, game_id: g1, player_id: P1, stint_number: 1, start_minute: 0, end_minute: 9, minutes: 9}
+          - {league: nba, game_id: g1, player_id: P1, stint_number: 2, start_minute: 15, end_minute: 23, minutes: 8}
+          - {league: nba, game_id: g1, player_id: P2, stint_number: 1, start_minute: 9, end_minute: 53, minutes: 44}
+          - {league: nba, game_id: g2, player_id: P1, stint_number: 1, start_minute: 0, end_minute: 48, minutes: 48}
+    expect:
+      rows:
+        - {game_id: g1, player_id: P1, stints: 2, minutes: 17, first_in_minute: 0, last_out_minute: 23, game_minutes: 53, minutes_left_after_last_out: 30}
+        - {game_id: g1, player_id: P2, stints: 1, minutes: 44, first_in_minute: 9, last_out_minute: 53, game_minutes: 53, minutes_left_after_last_out: 0}
+        - {game_id: g2, player_id: P1, stints: 1, minutes: 48, first_in_minute: 0, last_out_minute: 48, game_minutes: 48, minutes_left_after_last_out: 0}

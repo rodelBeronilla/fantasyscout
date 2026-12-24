@@ -19,10 +19,21 @@ Then set the repository variable `STATS_RUNNER_LABEL` to `home` (Settings → Se
 - The runner is registered to this repository only, not to the account.
 - `ingest.yml` triggers on schedule and manual dispatch only. No workflow that runs on a pull request targets this runner, and the repository requires approval before workflows from outside collaborators run.
 - The container holds no secrets at rest. Job secrets are injected by GitHub per job and the only ones used are the Databricks host and the ingest service principal's client id and secret (runbook, "The ingest's own credential"), which can write the landing volume and nothing else.
-- Jobs run as the unprivileged `runner` user inside the container; nothing from the host is mounted; `no-new-privileges` is set, so nothing in a job can gain privileges it did not start with.
+- Jobs run as the unprivileged `runner` user inside the container; one folder of the host is mounted, for the landing backup ("The backup folder"), and nothing else; `no-new-privileges` is set, so nothing in a job can gain privileges it did not start with.
 - The runner is registered with `--disableupdate`, so it does not update itself. Note that the runner's files live in the `runner-state` volume mounted over `/home/runner`: a volume keeps the runner binaries it was first filled with, so a new image digest changes the runner only after the volume is recreated (`down -v` and re-register, "Update the runner image").
 - Egress goes through an allow-list (next section). Each runner sits alone with the egress proxy on an internal network: no gateway, so no route to the internet, the host, the LAN or the other runner except through the proxy.
 - The runners are persistent, not ephemeral: the work folder and the tool caches live in the `runner-state` volumes between jobs. An ephemeral runner (a fresh registration per job) needs a host-side loop that mints a registration token for every start; that is the next hardening step and it runs on the host, not in this repository.
+
+## The backup folder
+
+`landing-backup.yml` copies the raw landing to the host once a day (#1149). Both runners mount one host folder at `/backup`: `fantasyscout-landing-backup` in the user's home folder, or the one named by `LANDING_BACKUP_DIR`. A job on a runner can write there, so it is a second copy against losing the Databricks volume, not a protection against a bad job. To add or move the mount, with no job running:
+
+```bash
+mkdir -p ~/fantasyscout-landing-backup
+docker compose -f infra/runner/compose.yml up -d --no-deps runner-1 runner-2
+```
+
+The registrations live in the state volumes, so no token is needed.
 
 ## Egress
 

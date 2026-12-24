@@ -148,6 +148,42 @@ def test_planner_requests_have_stable_keys_and_required_params() -> None:
     assert StatsPlanner("nba", "2025-26", "Playoffs").gamelog_request().key == "team-playoffs"
 
 
+def test_the_nba_also_plans_what_explains_a_game() -> None:
+    """Stints, inactives and matchups: one call per game each, NBA only, from 2017-18 (#1210)."""
+    context = {"gamerotation", "boxscoresummaryv3", "boxscorematchupsv3"}
+    game = {r.endpoint: r for r in StatsPlanner("nba", "2026-27").game_requests("0022600385")}
+    assert context <= set(game)
+    assert all(game[e].key == game[e].params["GameID"] == "0022600385" for e in context)
+    assert all(game[e].params["LeagueID"] == "00" for e in context)
+    # the correction check reads the first request's payload as the box score
+    first = StatsPlanner("nba", "2026-27").game_requests("0022600385")[0]
+    assert first.endpoint == "boxscoretraditionalv3"
+    before = {r.endpoint for r in StatsPlanner("nba", "2016-17").game_requests("0021600385")}
+    wnba = {r.endpoint for r in StatsPlanner("wnba", "2026").game_requests("1022600330")}
+    assert not context & (before | wnba)
+
+
+def test_the_nba_season_also_plans_scoring_teams_bio_draft_and_play_types() -> None:
+    planner = StatsPlanner("nba", "2026-27")
+    extra = planner.nba_season_requests()
+    keys = {(r.endpoint, r.key) for r in extra}
+    assert len(keys) == len(extra) == 1 + 5 + 1 + 1 + 11 + 7
+    assert ("synergyplaytypes", "cut-defensive-regular-season") not in keys
+    assert {
+        ("playergamelogs", "scoring-regular-season"),
+        ("teamgamelogs", "four-factors-regular-season"),
+        ("leaguedashplayerbiostats", "regular-season"),
+        ("drafthistory", "all"),
+        ("synergyplaytypes", "prballhandler-offensive-regular-season"),
+        ("synergyplaytypes", "isolation-defensive-regular-season"),
+    } <= keys
+    everything = [(r.endpoint, r.key) for r in planner.season_requests()]
+    assert keys <= set(everything) and len(everything) == len(set(everything))
+    assert StatsPlanner("wnba", "2026").nba_season_requests() == []
+    early = StatsPlanner("nba", "2014-15").nba_season_requests()
+    assert "synergyplaytypes" not in {r.endpoint for r in early}
+
+
 def test_parse_result_set_zips_headers_and_rows() -> None:
     rows = parse_result_set(fixture("leaguegamelog"))
     assert rows and {"GAME_ID", "GAME_DATE", "TEAM_ID", "PTS"} <= set(rows[0])
@@ -495,12 +531,16 @@ def test_a_correction_the_box_score_does_not_have_yet_is_asked_for_once_a_day(
     assert all(again.get(e) == 1 for e in PER_GAME), again
 
 
-def test_a_correction_is_looked_for_only_in_the_last_two_weeks(tmp_path: Path) -> None:
+def test_a_correction_is_looked_for_over_the_whole_season(tmp_path: Path) -> None:
+    """The league corrected a game of 2026-10-23 six weeks later, and publishing stopped (#1187)."""
     for day in (date(2026, 9, 25), date(2026, 9, 26)):
         run_stats(tmp_path, day, gamelog_matching_the_box())
-    after = gamelog_matching_the_box(box_with_one_more("blocks"))
-    late = run_stats(tmp_path, date(2026, 10, 20), after, since=date(2026, 10, 14))
-    assert not any(late.get(e) for e in PER_GAME), "an older game is the resettle sweep's job"
+    corrected_box = box_with_one_more("blocks")
+    after = gamelog_matching_the_box(corrected_box)
+    late = run_stats(
+        tmp_path, date(2026, 11, 10), after, box_game=corrected_box, since=date(2026, 11, 3)
+    )
+    assert all(late.get(e) == 1 for e in PER_GAME), late
 
 
 def test_usage_and_misc_game_logs_are_one_call_per_season_in_both_leagues() -> None:
@@ -510,7 +550,9 @@ def test_usage_and_misc_game_logs_are_one_call_per_season_in_both_leagues() -> N
         logs = {
             r.key: r.params for r in planner.season_requests() if r.endpoint == "playergamelogs"
         }
-        assert set(logs) == {"advanced-playoffs", "usage-playoffs", "misc-playoffs"}
+        assert set(logs) == {"advanced-playoffs", "usage-playoffs", "misc-playoffs"} | (
+            {"scoring-playoffs"} if league == "nba" else set()
+        )
         assert logs["usage-playoffs"]["MeasureType"] == "Usage"
         assert logs["misc-playoffs"]["MeasureType"] == "Misc"
         assert all(
@@ -533,9 +575,22 @@ def test_tracking_is_planned_per_game_date_for_the_nba_only() -> None:
         ("leaguedashptstats", "possessions-2026-01-15"),
         ("leaguedashptstats", "drives-2026-01-15"),
         ("leaguedashptstats", "speeddistance-2026-01-15"),
+        ("leaguedashptstats", "catchshoot-2026-01-15"),
+        ("leaguedashptstats", "pullupshot-2026-01-15"),
+        ("leaguedashptstats", "defense-2026-01-15"),
+        ("leaguedashptstats", "posttouch-2026-01-15"),
+        ("leaguedashptstats", "elbowtouch-2026-01-15"),
+        ("leaguedashptstats", "painttouch-2026-01-15"),
+        ("leaguedashplayerptshot", "very-tight-2026-01-15"),
+        ("leaguedashplayerptshot", "tight-2026-01-15"),
+        ("leaguedashplayerptshot", "open-2026-01-15"),
+        ("leaguedashplayerptshot", "wide-open-2026-01-15"),
+        ("leaguedashptdefend", "overall-2026-01-15"),
+        ("leaguedashptdefend", "three-2026-01-15"),
+        ("leaguedashptdefend", "rim-2026-01-15"),
         ("leaguehustlestatsplayer", "hustle-2026-01-15"),
     ]
-    assert [r.params["PtMeasureType"] for r in requests[:5]] == list(TRACKING_MEASURES)
+    assert [r.params["PtMeasureType"] for r in requests[:11]] == list(TRACKING_MEASURES)
     for r in requests:
         assert r.params["DateFrom"] == r.params["DateTo"] == "01/15/2026"
         assert r.params["PerMode"] == "Totals" and r.params["LeagueID"] == "00"
@@ -545,7 +600,8 @@ def test_tracking_is_planned_per_game_date_for_the_nba_only() -> None:
     # Tracking starts with 2013-14 and hustle with 2015-16; earlier seasons plan neither.
     assert StatsPlanner("nba", "2012-13").day_requests(date(2013, 1, 15)) == []
     early = StatsPlanner("nba", "2014-15").day_requests(date(2015, 1, 15))
-    assert {r.endpoint for r in early} == {"leaguedashptstats"} and len(early) == 5
+    tracking = {"leaguedashptstats", "leaguedashplayerptshot", "leaguedashptdefend"}
+    assert {r.endpoint for r in early} == tracking and len(early) == 11 + 4 + 3
     playoffs = StatsPlanner("nba", "2025-26", "Playoffs").day_requests(date(2026, 5, 1))
     assert playoffs and all(r.params["SeasonType"] == "Playoffs" for r in playoffs)
 
@@ -564,11 +620,16 @@ def test_tracking_fixtures_parse_to_one_row_per_player() -> None:
 
 
 def test_nba_run_lands_tracking_per_game_date_until_settled(tmp_path: Path) -> None:
-    """Fixture games are all played on 2026-09-24: one game date, six tracking calls."""
+    """Fixture games are all played on 2026-09-24: one game date, one set of tracking calls."""
     planner = StatsPlanner("nba", "2025-26")
     dates = {g.game_date for g in games_in_window(fixture("leaguegamelog"))}
     assert dates == {date(2026, 9, 24)}
-    tracking = {"leaguedashptstats": 5, "leaguehustlestatsplayer": 1}
+    tracking = {
+        "leaguedashptstats": 11,
+        "leaguedashplayerptshot": 4,
+        "leaguedashptdefend": 3,
+        "leaguehustlestatsplayer": 1,
+    }
 
     def run_on(day: date, *, until: date | None = None) -> dict[str, int]:
         client, calls = counting_client()

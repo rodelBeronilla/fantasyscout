@@ -42,7 +42,7 @@ warned as (
     select t.check_name, count(distinct t.run_id) as builds, max(t.failures) as failures
     from {schema}.test_results as t
     join recent as r on r.run_id = t.run_id
-    where t.severity = 'warn' and t.status in ('warn', 'fail')
+    where t.status = 'warn' or (t.severity = 'warn' and t.status = 'fail')
     group by t.check_name
 )
 select w.check_name, w.failures

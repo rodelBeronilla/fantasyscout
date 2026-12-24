@@ -23,15 +23,14 @@ export function freshness(createdAt: string, feeds: { league: string; in_season?
 }
 
 /**
- * Which road built a data build (#989): the Databricks SQL warehouse, or the fallback that builds the
- * same project on DuckDB on a GitHub-hosted runner when the warehouse will not start. Builds name
- * their engine in health.json and each Build lakehouse run in ops.build_log (older runs have none:
+ * Which engine built a data build: DuckDB on a GitHub-hosted runner (the main road since ADR 0033),
+ * or the Databricks SQL warehouse, which runs the same project. Builds name their engine in health.json and each Build lakehouse run in ops.build_log (older runs have none:
  * they all ran on the warehouse).
  */
-export function buildRoad(engine: string | null | undefined): { label: string; fallback: boolean } {
-  if (engine === 'duckdb') return { label: 'DuckDB fallback (the warehouse was unavailable)', fallback: true };
-  if (!engine || engine === 'databricks') return { label: 'Databricks SQL warehouse', fallback: false };
-  return { label: engine, fallback: false };
+export function buildRoad(engine: string | null | undefined): string {
+  if (engine === 'duckdb') return 'DuckDB';
+  if (!engine || engine === 'databricks') return 'Databricks SQL warehouse';
+  return engine;
 }
 
 /** The runbook on GitHub, at a section's anchor. */

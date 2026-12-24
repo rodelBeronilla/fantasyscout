@@ -1,0 +1,77 @@
+version: 2
+
+models:
+  - name: stats_gamerotation
+    description: "One row per player per stint on the floor, from each game's rotation (one result set per team). NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: result_set
+        description: "Name of the result set the row came from: AwayTeam or HomeTeam"
+      - name: game_id
+        description: "Source column `GAME_ID`"
+      - name: team_id
+        description: "Source column `TEAM_ID`"
+      - name: team_city
+        description: "Source column `TEAM_CITY`"
+      - name: team_name
+        description: "Source column `TEAM_NAME`"
+      - name: person_id
+        description: "Source column `PERSON_ID`"
+      - name: player_first
+        description: "Source column `PLAYER_FIRST`"
+      - name: player_last
+        description: "Source column `PLAYER_LAST`"
+      - name: in_time_real
+        description: "Source column `IN_TIME_REAL`: tenths of a second of game time from tip-off"
+      - name: out_time_real
+        description: "Source column `OUT_TIME_REAL`: tenths of a second of game time from tip-off"
+      - name: player_pts
+        description: "Source column `PLAYER_PTS`"
+      - name: pt_diff
+        description: "Source column `PT_DIFF`"
+      - name: usg_pct
+        meta: {unit: "ratio 0 to 1"}
+        description: "Source column `USG_PCT`"
+
+  - name: stats_boxscoresummaryv3_inactives
+    description: "One row per inactive player per game, from the inactive lists of the v3 box score summary. NBA only."
+    columns:
+      - name: _source_file
+        description: "Path of the landed payload this row was parsed from"
+      - name: league
+        description: "wnba or nba, from the landing path"
+      - name: season
+        description: "Season label from the landing path (2026 or 2025-26)"
+      - name: _ingest_date
+        description: "Ingest date from the landing path"
+      - name: request_key
+        description: "Landing key of the payload (game id, team id, date or season)"
+      - name: _payload_hash
+        description: "SHA-256 of the raw payload, matching the sidecar"
+      - name: game_id
+        description: "Source field `gameId`"
+      - name: side
+        description: "home or away"
+      - name: team_id
+        description: "Source field `teamId`"
+      - name: team_tricode
+        description: "Source field `teamTricode`"
+      - name: person_id
+        description: "Source field `personId`"
+      - name: first_name
+        description: "Source field `firstName`"
+      - name: family_name
+        description: "Source field `familyName`"
+      - name: jersey_num
+        description: "Source field `jerseyNum`"

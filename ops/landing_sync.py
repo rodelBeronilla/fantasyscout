@@ -46,14 +46,14 @@ ALL_SEASONS = "all"
 # Rounds a failed read is retried in, and the first pause between them (doubling): #806.
 ROUNDS = 5
 FIRST_PAUSE = 30.0
+# Folders listed at once: sixteen drew HTTP 429 from the Files API with another mirror running.
+LIST_WORKERS = 4
 
 
 class Source(Protocol):
-    """What the sync reads: a shallow and a recursive listing, and a file's bytes."""
+    """What the sync reads: a folder's own entries, and a file's bytes."""
 
     def list_directory(self, directory: PurePosixPath) -> list[tuple[PurePosixPath, bool]]: ...
-
-    def list_files(self, directory: PurePosixPath) -> list[PurePosixPath]: ...
 
     def read_bytes(self, path: PurePosixPath) -> bytes | None: ...
 
@@ -67,12 +67,6 @@ class SyncResult:
     failed: list[str] = field(default_factory=list)
 
 
-def _subdirs(source: Source, directory: PurePosixPath) -> list[PurePosixPath]:
-    return [
-        p for p, is_dir in source.list_directory(directory) if is_dir and not p.name.startswith("_")
-    ]
-
-
 def plan(
     source: Source,
     leagues: Iterable[str],
@@ -80,27 +74,49 @@ def plan(
     *,
     ops: bool = False,
     sidecars: bool = True,
+    workers: int = 1,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> list[PurePosixPath]:
     """Every payload under landing/<source>/<endpoint>/<league>/<season>/ for the given ones.
 
     A season of ``all`` takes every season folder the endpoint has for the league; ``ops`` adds
     every file under landing/_ops/; ``sidecars=False`` leaves out each payload's .meta.json.
+    The folders are listed ``workers`` at a time: a listing is one request per folder and page, and
+    the whole landing has thousands of date folders. A listing that fails is tried again in later
+    rounds, as a copy is; one that still fails ends the plan, since a folder left out would look
+    like data that is not there.
     """
     wanted = list(seasons)
     every = ALL_SEASONS in wanted
+    named = list(leagues)
+
+    def entries(folder: PurePosixPath) -> list[tuple[PurePosixPath, bool]]:
+        for round_no in range(ROUNDS - 1):
+            try:
+                return source.list_directory(folder)
+            except Exception:  # rate limited: wait, then ask again
+                sleep(FIRST_PAUSE * 2**round_no)
+        return source.list_directory(folder)
+
+    def subdirs(folder: PurePosixPath) -> list[PurePosixPath]:
+        return [p for p, is_dir in entries(folder) if is_dir and not p.name.startswith("_")]
+
+    def seasons_of(scope: PurePosixPath) -> list[PurePosixPath]:
+        return subdirs(scope) if every else [scope / season for season in wanted]
+
     out: list[PurePosixPath] = []
-    for feed in _subdirs(source, LANDING):
-        for endpoint in _subdirs(source, feed):
-            for league in leagues:
-                folders = (
-                    _subdirs(source, endpoint / league)
-                    if every
-                    else [endpoint / league / season for season in wanted]
-                )
-                for folder in folders:
-                    out.extend(f for f in source.list_files(folder) if f.name not in SKIPPED_NAMES)
-    if ops:
-        out.extend(source.list_files(OPS))
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        endpoints = [e for feed in subdirs(LANDING) for e in subdirs(feed)]
+        scopes = [endpoint / league for endpoint in endpoints for league in named]
+        level = [folder for found in pool.map(seasons_of, scopes) for folder in found]
+        if ops:
+            level.append(OPS)
+        while level:  # one level of folders at a time, so no worker waits on another
+            deeper: list[PurePosixPath] = []
+            for listed in pool.map(entries, level):
+                deeper.extend(p for p, is_dir in listed if is_dir)
+                out.extend(p for p, is_dir in listed if not is_dir and p.name not in SKIPPED_NAMES)
+            level = deeper
     if not sidecars:
         out = [f for f in out if not f.name.endswith(SIDECAR)]
     return sorted(set(out))
@@ -195,10 +211,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     volume = _volume_from_env(dict(os.environ))
     try:
-        files = plan(volume, args.league, args.season, ops=args.ops, sidecars=not args.no_sidecars)
+        started = time.monotonic()
+        files = plan(
+            volume,
+            args.league,
+            args.season,
+            ops=args.ops,
+            sidecars=not args.no_sidecars,
+            workers=min(args.workers, LIST_WORKERS),
+        )
+        listed = time.monotonic()
+        print(f"listed {len(files)} files in {listed - started:.0f} s", flush=True)
         result = sync(volume, args.out, files, workers=args.workers)
     finally:
         volume.close()
+    print(f"copied in {time.monotonic() - listed:.0f} s")
     print(
         f"{len(files)} payloads for {', '.join(args.league)} {', '.join(args.season)}: "
         f"{result.copied} copied ({result.bytes_copied / 1e6:.1f} MB), {result.present} already "

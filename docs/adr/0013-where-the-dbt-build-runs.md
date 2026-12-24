@@ -1,7 +1,7 @@
 # 0013. Where the dbt build runs
 
 Date: 2026-11-02
-Status: Accepted
+Status: Superseded by 0033
 Supersedes: the orchestration row of the original brief (SPEC.md, "Databricks Jobs via Asset Bundles for transforms") and the matching row in docs/architecture.md
 
 ## Context

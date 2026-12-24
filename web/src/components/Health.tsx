@@ -92,7 +92,7 @@ interface BuildRun {
   queue_seconds: number | null;
   build_seconds: number | null;
   total_seconds: number | null;
-  /** The road that built it: databricks or duckdb (the fallback, #989); absent before. */
+  /** The road that built it: databricks or duckdb (ADR 0033); absent before. */
   engine?: string | null;
 }
 
@@ -251,7 +251,6 @@ export default function Health() {
   const published = latest?.created_at ?? health.created_at;
   const fresh = freshness(published, health.feeds);
   const lastBuild = buildRun === undefined ? undefined : latestAttempt(buildRun, health.builds?.[0]);
-  const road = buildRoad(health.engine);
   const lastFailed = !!lastBuild && lastBuild.outcome !== 'success';
   // a failed attempt after the live build: the site still serves the last build that published
   const stillServing = lastFailed && !!lastBuild.finished_at && new Date(lastBuild.finished_at) > new Date(published);
@@ -365,9 +364,7 @@ export default function Health() {
           </div>
           <div>
             <dt className="text-muted">Built by</dt>
-            <dd data-testid="health-road">
-              {road.fallback ? <Badge tone="warn">{road.label}</Badge> : road.label}
-            </dd>
+            <dd data-testid="health-road">{buildRoad(health.engine)}</dd>
           </div>
           <div>
             <dt className="text-muted">Commit</dt>
@@ -594,12 +591,6 @@ export default function Health() {
                         <>
                           {' '}
                           <Badge tone="muted">light</Badge>
-                        </>
-                      )}
-                      {buildRoad(b.engine).fallback && (
-                        <>
-                          {' '}
-                          <Badge tone="warn">DuckDB fallback</Badge>
                         </>
                       )}
                     </Td>

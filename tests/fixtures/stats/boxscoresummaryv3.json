@@ -1,0 +1,301 @@
+{
+ "boxScoreSummary": {
+  "gameId": "0022600385",
+  "gameCode": "20261218/LACMIA",
+  "gameStatus": 3,
+  "gameStatusText": "Final",
+  "period": 4,
+  "gameClock": "PT00M00.00S",
+  "gameTimeUTC": "2026-12-19T01:00:00Z",
+  "gameEt": "2026-12-18T20:00:00Z",
+  "awayTeamId": 1610612746,
+  "homeTeamId": 1610612748,
+  "duration": "2:18",
+  "attendance": 19746,
+  "sellout": 1,
+  "seriesGameNumber": "",
+  "gameLabel": "",
+  "gameSubLabel": "",
+  "seriesText": "",
+  "ifNecessary": false,
+  "isNeutral": false,
+  "arena": {
+   "arenaId": 1000100,
+   "arenaName": "Kaseya Center",
+   "arenaCity": "Miami",
+   "arenaState": "FL",
+   "arenaCountry": "US",
+   "arenaTimezone": "Eastern",
+   "arenaStreetAddress": "",
+   "arenaPostalCode": ""
+  },
+  "officials": [
+   {
+    "personId": 202007,
+    "name": "Nick Buchert",
+    "nameI": "N. Buchert",
+    "firstName": "Nick",
+    "familyName": "Buchert",
+    "jerseyNum": "3   ",
+    "assignment": ""
+   },
+   {
+    "personId": 202053,
+    "name": "Scott Twardoski",
+    "nameI": "S. Twardoski",
+    "firstName": "Scott",
+    "familyName": "Twardoski",
+    "jerseyNum": "52  ",
+    "assignment": ""
+   },
+   {
+    "personId": 1627541,
+    "name": "Natalie Sago",
+    "nameI": "N. Sago",
+    "firstName": "Natalie",
+    "familyName": "Sago",
+    "jerseyNum": "9   ",
+    "assignment": ""
+   }
+  ],
+  "homeTeam": {
+   "teamId": 1610612748,
+   "teamName": "Heat",
+   "teamCity": "Miami",
+   "teamTricode": "MIA",
+   "teamSlug": "heat",
+   "teamWins": 18,
+   "teamLosses": 9,
+   "score": 117,
+   "inBonus": "",
+   "timeoutsRemaining": 1,
+   "seed": 0,
+   "statistics": {
+    "dummyKey": "dummyValue"
+   },
+   "periods": [
+    {
+     "period": 1,
+     "periodType": "REGULAR",
+     "score": 30
+    },
+    {
+     "period": 2,
+     "periodType": "REGULAR",
+     "score": 28
+    },
+    {
+     "period": 3,
+     "periodType": "REGULAR",
+     "score": 36
+    },
+    {
+     "period": 4,
+     "periodType": "REGULAR",
+     "score": 23
+    }
+   ],
+   "players": [
+    {
+     "personId": 202691,
+     "name": "Klay Thompson",
+     "nameI": "K. Thompson",
+     "firstName": "Klay",
+     "familyName": "Thompson",
+     "jerseyNum": "11"
+    },
+    {
+     "personId": 203501,
+     "name": "Tim Hardaway Jr.",
+     "nameI": "T. Hardaway Jr.",
+     "firstName": "Tim",
+     "familyName": "Hardaway Jr.",
+     "jerseyNum": "10"
+    }
+   ],
+   "inactives": [
+    {
+     "personId": 1642352,
+     "firstName": "Keshad",
+     "familyName": "Johnson",
+     "jerseyNum": "16  "
+    },
+    {
+     "personId": 1642884,
+     "firstName": "Vladislav",
+     "familyName": "Goldin",
+     "jerseyNum": "50  "
+    }
+   ]
+  },
+  "awayTeam": {
+   "teamId": 1610612746,
+   "teamName": "Clippers",
+   "teamCity": "LA",
+   "teamTricode": "LAC",
+   "teamSlug": "clippers",
+   "teamWins": 5,
+   "teamLosses": 21,
+   "score": 106,
+   "inBonus": "",
+   "timeoutsRemaining": 1,
+   "seed": 0,
+   "statistics": {
+    "dummyKey": "dummyValue"
+   },
+   "periods": [
+    {
+     "period": 1,
+     "periodType": "REGULAR",
+     "score": 33
+    },
+    {
+     "period": 2,
+     "periodType": "REGULAR",
+     "score": 20
+    },
+    {
+     "period": 3,
+     "periodType": "REGULAR",
+     "score": 23
+    },
+    {
+     "period": 4,
+     "periodType": "REGULAR",
+     "score": 30
+    }
+   ],
+   "players": [
+    {
+     "personId": 201572,
+     "name": "Brook Lopez",
+     "nameI": "B. Lopez",
+     "firstName": "Brook",
+     "familyName": "Lopez",
+     "jerseyNum": "11"
+    },
+    {
+     "personId": 1627742,
+     "name": "Brandon Ingram",
+     "nameI": "B. Ingram",
+     "firstName": "Brandon",
+     "familyName": "Ingram",
+     "jerseyNum": "7"
+    }
+   ],
+   "inactives": [
+    {
+     "personId": 203078,
+     "firstName": "Bradley",
+     "familyName": "Beal",
+     "jerseyNum": "3   "
+    },
+    {
+     "personId": 203932,
+     "firstName": "Aaron",
+     "familyName": "Gordon",
+     "jerseyNum": "32  "
+    }
+   ]
+  },
+  "postgameCharts": {
+   "homeTeam": {
+    "teamId": 1610612748,
+    "teamCity": "Miami",
+    "teamName": "Heat",
+    "teamTricode": "MIA",
+    "statistics": {
+     "points": 117.0,
+     "reboundsTotal": 49.0,
+     "assists": 29.0,
+     "steals": 9.0,
+     "blocks": 3.0,
+     "turnovers": 18.0,
+     "fieldGoalsPercentage": 0.472,
+     "threePointersPercentage": 0.326,
+     "freeThrowsPercentage": 0.655,
+     "pointsInThePaint": 44.0,
+     "pointsSecondChance": 15.0,
+     "pointsFastBreak": 24.0,
+     "biggestLead": 23.0,
+     "leadChanges": 5.0,
+     "timesTied": 2.0,
+     "biggestScoringRun": 11.0,
+     "turnoversTeam": 0.0,
+     "turnoversTotal": 18.0,
+     "reboundsTeam": 14.0,
+     "pointsFromTurnovers": 24.0,
+     "benchPoints": 33.0,
+     "playerPtsLeaderFirstName": "Giannis",
+     "playerPtsLeaderFamilyName": "Antetokounmpo",
+     "playerPtsLeaderId": 203507,
+     "playerPtsLeaderPts": 30.0,
+     "playerRebLeaderFirstName": "Giannis",
+     "playerRebLeaderFamilyName": "Antetokounmpo",
+     "playerRebLeaderId": 203507,
+     "playerRebLeaderReb": 14.0,
+     "playerAstLeaderFirstName": "Giannis",
+     "playerAstLeaderFamilyName": "Antetokounmpo",
+     "playerAstLeaderId": 203507,
+     "playerAstLeaderAst": 6.0,
+     "playerBlkLeaderFirstName": "Myron",
+     "playerBlkLeaderFamilyName": "Gardner",
+     "playerBlkLeaderId": 1642066,
+     "playerBlkLeaderBlk": 1.0
+    }
+   },
+   "awayTeam": {
+    "teamId": 1610612746,
+    "teamCity": "LA",
+    "teamName": "Clippers",
+    "teamTricode": "LAC",
+    "statistics": {
+     "points": 106.0,
+     "reboundsTotal": 35.0,
+     "assists": 26.0,
+     "steals": 5.0,
+     "blocks": 4.0,
+     "turnovers": 18.0,
+     "fieldGoalsPercentage": 0.448,
+     "threePointersPercentage": 0.375,
+     "freeThrowsPercentage": 0.765,
+     "pointsInThePaint": 44.0,
+     "pointsSecondChance": 7.0,
+     "pointsFastBreak": 12.0,
+     "biggestLead": 10.0,
+     "leadChanges": 5.0,
+     "timesTied": 2.0,
+     "biggestScoringRun": 10.0,
+     "turnoversTeam": 1.0,
+     "turnoversTotal": 19.0,
+     "reboundsTeam": 11.0,
+     "pointsFromTurnovers": 21.0,
+     "benchPoints": 68.0,
+     "playerPtsLeaderFirstName": "Keaton",
+     "playerPtsLeaderFamilyName": "Wagler",
+     "playerPtsLeaderId": 1643413,
+     "playerPtsLeaderPts": 20.0,
+     "playerRebLeaderFirstName": "Yanic Konan",
+     "playerRebLeaderFamilyName": "Niederhäuser",
+     "playerRebLeaderId": 1642949,
+     "playerRebLeaderReb": 7.0,
+     "playerAstLeaderFirstName": "Darius",
+     "playerAstLeaderFamilyName": "Garland",
+     "playerAstLeaderId": 1629636,
+     "playerAstLeaderAst": 7.0,
+     "playerBlkLeaderFirstName": "Yanic Konan",
+     "playerBlkLeaderFamilyName": "Niederhäuser",
+     "playerBlkLeaderId": 1642949,
+     "playerBlkLeaderBlk": 2.0
+    }
+   }
+  },
+  "videoAvailableFlag": 1,
+  "ptAvailable": 1,
+  "ptXYZAvailable": 0,
+  "whStatus": 1,
+  "hustleStatus": 1,
+  "historicalStatus": 0,
+  "gameSubtype": ""
+ }
+}

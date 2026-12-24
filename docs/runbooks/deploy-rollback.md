@@ -78,4 +78,12 @@ Seven builds are kept. A rollback refuses a build that lost its manifest or key 
 
 ## Restore from backup
 
-There is no backup of the raw landing volume (`/Volumes/fantasyscout/raw/landing` in the Databricks workspace), and the observed-only feeds from late October 2026 on cannot be fetched again. Published builds can be restored only within the seven kept. A plan and a first restore drill are TBD (question for the owner; #1149).
+The raw landing volume (`/Volumes/fantasyscout/raw/landing` in the Databricks workspace) is copied once a day to `fantasyscout-landing-backup` on the home machine (`.github/workflows/landing-backup.yml`, #1149). `last-complete.txt` in that folder holds the time of the last complete copy, and a run that does not finish opens "Landing backup failure". The copy leaves out the ingest's `_index.json` files, which are bookkeeping (runbook, "Landing index corrupted or stale"). Published builds can be restored only within the seven kept.
+
+To build from the copy without Databricks, point dbt at it:
+
+```bash
+cd dbt && FS_LANDING_ROOT=~/fantasyscout-landing-backup/landing uv run dbt build --target duckdb
+```
+
+A restore drill has not been run yet.

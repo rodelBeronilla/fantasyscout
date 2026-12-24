@@ -19,6 +19,7 @@ from typing import Literal
 
 from ingest.bref import THROTTLE as BREF_THROTTLE
 from ingest.bref import BrefSalariesIngestor
+from ingest.careers import land_careers
 from ingest.espn import EspnIngestor, EspnPlanner
 from ingest.espn_fantasy import EspnFantasyIngestor, draft_order_due
 from ingest.espn_news import EspnNewsIngestor
@@ -58,12 +59,23 @@ ENDPOINT_DIRS: dict[str, tuple[str, ...]] = {
         "leaguestandingsv3",
         "leaguedashptstats",
         "leaguehustlestatsplayer",
+        "gamerotation",
+        "boxscoresummaryv3",
+        "boxscorematchupsv3",
+        "teamgamelogs",
+        "leaguedashplayerbiostats",
+        "drafthistory",
+        "draftcombinestats",
+        "synergyplaytypes",
+        "leaguedashplayerptshot",
+        "leaguedashptdefend",
     ),
     "espn": (
         "scoreboard",
         "summary",
         "teams",
         "roster",
+        "depthcharts",
         "injuries",
         "transactions",
         "fantasy_players",
@@ -159,7 +171,12 @@ def plan_lines(opts: LandOptions, season: str, since: date, until: date) -> Sequ
         f"{opts.source} {opts.league} {season} ({opts.season_type}), window {since} to {until}, "
         f"backend={opts.backend}, full_refresh={opts.full_refresh}, pace={opts.pace}"
     ]
-    if opts.source == "stats":
+    if opts.source == "stats" and opts.history:
+        lines.append(
+            "  every NBA player game log from 1996-97 to 2017-18, one request a season and type,"
+            " and the draft combine from 2000-01 (#1210)"
+        )
+    elif opts.source == "stats":
         planner = StatsPlanner(opts.league, season, opts.season_type, opts.shots)
         lines.extend(f"  {r.endpoint} key={r.key}" for r in planner.season_requests())
         if opts.shots == "team-season":
@@ -295,7 +312,11 @@ def _run_source(
     only: Only | None = None,
 ) -> RunSummary:
     """Run the ingestors of one source over the window and return the summary."""
-    if opts.source == "stats":
+    if opts.source == "stats" and opts.history:
+        if opts.league != "nba":
+            raise SystemExit("career history is NBA only")
+        summary = land_careers(client, landing, season)
+    elif opts.source == "stats":
         summary = StatsIngestor(
             client,
             landing,

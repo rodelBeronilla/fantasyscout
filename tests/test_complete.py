@@ -44,6 +44,25 @@ def test_predicates_tell_a_whole_payload_from_a_half_written_one() -> None:
     assert not complete.is_complete(complete.STATS, "boxscoretraditionalv3", b"{}")
 
 
+def test_a_game_context_payload_needs_both_teams() -> None:
+    def rotation(*rows: int) -> bytes:
+        return json.dumps({"resultSets": [{"rowSet": [[1]] * n} for n in rows]}).encode()
+
+    def ok(endpoint: str, body: bytes) -> bool:
+        return complete.is_complete(complete.STATS, endpoint, body)
+
+    assert ok("gamerotation", rotation(30, 28))
+    assert not ok("gamerotation", rotation(30, 0)) and not ok("gamerotation", rotation(30))
+    for endpoint, key in (
+        ("boxscoresummaryv3", "boxScoreSummary"),
+        ("boxscorematchupsv3", "boxScoreMatchups"),
+    ):
+        whole = {key: {side: {"players": [{"personId": 1}]} for side in ("homeTeam", "awayTeam")}}
+        assert ok(endpoint, json.dumps(whole).encode())
+        whole[key]["awayTeam"]["players"] = []
+        assert not ok(endpoint, json.dumps(whole).encode())
+
+
 def test_an_incomplete_landing_is_never_settled(tmp_path: Path) -> None:
     played = date(2026, 10, 20)
     landing = Landing(LocalBackend(tmp_path), ingest_date=date(2026, 10, 27))

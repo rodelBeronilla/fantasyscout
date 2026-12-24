@@ -35,10 +35,21 @@
    ]
   },
   {
-   "about": "The player rows of a team-game add up to the team row for every counting stat except turnovers: the team total includes team turnovers (shot-clock and 8-second violations, inbound violations) that belong to no player, so turnovers are checked separately (warn_team_turnovers). A row that fails usually means the league corrected a stat after the game's box score settled: the season game log (the team row) is landed again every day, the box score (the player rows) is not. The ingestor fetches such a game again by itself, and the `differs` column names the stats that moved.",
+   "about": "The player rows of a team-game add up to the team row for every counting stat except turnovers: the team total includes team turnovers (shot-clock and 8-second violations, inbound violations) that belong to no player, so turnovers are checked separately (warn_team_turnovers). A row that fails usually means the league corrected a stat after the game's box score settled: the season game log (the team row) is landed again every day, the box score (the player rows) is not. The ingestor fetches such a game again by itself, and the `differs` column names the stats that moved.  Up to ten team-games warn and publish: one rebound in one game of 2026-10-23 kept the whole site on old data for 19 days (#1182). More than ten is a broken feed, not a correction, and blocks. A total that is missing altogether always blocks: assert_box_totals_present for the team row, assert_box_arithmetic for the player rows.",
    "name": "assert_box_closure",
    "reads": [
     "fct_player_game",
+    "fct_team_game"
+   ],
+   "severity": "error",
+   "tags": [
+    "closure"
+   ]
+  },
+  {
+   "about": "Every counting stat of a team row is there. A null compares as neither equal nor different, so assert_box_closure cannot see it, and that check lets a few differences through; a source that dropped or renamed a column must block (#383). The player rows' nulls are assert_box_arithmetic's.",
+   "name": "assert_box_totals_present",
+   "reads": [
     "fct_team_game"
    ],
    "severity": "error",
@@ -329,6 +340,18 @@
    "tags": []
   },
   {
+   "about": "In a game with a rotation, a player's stints add up to the box score's minutes within a tenth of a minute, and everyone who played has stints. In the eight games sampled when this was written the widest gap was half a second (0.008 minutes), the box score's rounding to whole seconds.",
+   "name": "warn_stint_minutes",
+   "reads": [
+    "fct_player_game",
+    "fct_player_game_floor_time"
+   ],
+   "severity": "warn",
+   "tags": [
+    "closure"
+   ]
+  },
+  {
    "about": "Team turnovers are the players' turnovers plus team turnovers (no player charged), so the team figure must be at least the players' sum and at most vars.quality_thresholds .team_turnovers_max above it (ADR 0003).",
    "name": "warn_team_turnovers",
    "reads": [
@@ -422,7 +445,7 @@
   },
   "fantasy_team_change": 0.25
  },
- "generic_tests": 485,
+ "generic_tests": 535,
  "landing": [
   {
    "path": "_ops/ingest_log",
@@ -557,6 +580,12 @@
    ]
   },
   {
+   "path": "stats/boxscoresummaryv3",
+   "read_by": [
+    "stats_boxscoresummaryv3_inactives"
+   ]
+  },
+  {
    "path": "stats/boxscoretraditionalv3",
    "read_by": [
     "stats_boxscoretraditionalv3"
@@ -572,6 +601,12 @@
    "path": "stats/commonteamroster",
    "read_by": [
     "stats_commonteamroster"
+   ]
+  },
+  {
+   "path": "stats/gamerotation",
+   "read_by": [
+    "stats_gamerotation"
    ]
   },
   {
@@ -4353,6 +4388,126 @@
        "type": "varchar"
       },
       {
+       "description": "Source field `gameId`",
+       "meta": {},
+       "name": "game_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "home or away",
+       "meta": {},
+       "name": "side",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `teamId`",
+       "meta": {},
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `teamTricode`",
+       "meta": {},
+       "name": "team_tricode",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `personId`",
+       "meta": {},
+       "name": "person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `firstName`",
+       "meta": {},
+       "name": "first_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `familyName`",
+       "meta": {},
+       "name": "family_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source field `jerseyNum`",
+       "meta": {},
+       "name": "jersey_num",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per inactive player per game, from the inactive lists of the v3 box score summary. NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/boxscoresummaryv3"
+     ],
+     "materialized": "incremental",
+     "name": "stats_boxscoresummaryv3_inactives",
+     "notes": [
+      "The inactive lists of raw stats `boxscoresummaryv3` payloads parsed to rows; values stay text until silver."
+     ],
+     "read_by": [
+      "player_game_inactive"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
        "description": "League stats API game id of the box score",
        "meta": {},
        "name": "game_id",
@@ -4976,6 +5131,163 @@
       "feed_freshness",
       "player_birth_dates",
       "rosters"
+     ],
+     "read_by_pages": [],
+     "reads": [],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Path of the landed payload this row was parsed from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "wnba or nba, from the landing path",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label from the landing path (2026 or 2025-26)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date from the landing path",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Landing key of the payload (game id, team id, date or season)",
+       "meta": {},
+       "name": "request_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "SHA-256 of the raw payload, matching the sidecar",
+       "meta": {},
+       "name": "_payload_hash",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Name of the result set the row came from: AwayTeam or HomeTeam",
+       "meta": {},
+       "name": "result_set",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `GAME_ID`",
+       "meta": {},
+       "name": "game_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_ID`",
+       "meta": {},
+       "name": "team_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_CITY`",
+       "meta": {},
+       "name": "team_city",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `TEAM_NAME`",
+       "meta": {},
+       "name": "team_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PERSON_ID`",
+       "meta": {},
+       "name": "person_id",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_FIRST`",
+       "meta": {},
+       "name": "player_first",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_LAST`",
+       "meta": {},
+       "name": "player_last",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `IN_TIME_REAL`: tenths of a second of game time from tip-off",
+       "meta": {},
+       "name": "in_time_real",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `OUT_TIME_REAL`: tenths of a second of game time from tip-off",
+       "meta": {},
+       "name": "out_time_real",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PLAYER_PTS`",
+       "meta": {},
+       "name": "player_pts",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `PT_DIFF`",
+       "meta": {},
+       "name": "pt_diff",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Source column `USG_PCT`",
+       "meta": {
+        "unit": "ratio 0 to 1"
+       },
+       "name": "usg_pct",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player per stint on the floor, from each game's rotation (one result set per team). NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [
+      "stats/gamerotation"
+     ],
+     "materialized": "incremental",
+     "name": "stats_gamerotation",
+     "notes": [
+      "Raw stats `gamerotation` payloads parsed to rows, one result set per team; values stay text until silver."
+     ],
+     "read_by": [
+      "player_game_stint"
      ],
      "read_by_pages": [],
      "reads": [],
@@ -11239,6 +11551,8 @@
       "dim_player",
       "fct_event",
       "fct_player_game",
+      "fct_player_game_inactive",
+      "fct_player_game_stint",
       "fct_player_tracking",
       "game_xwalk"
      ],
@@ -13025,6 +13339,108 @@
      "checks": [],
      "columns": [
       {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "stats_boxscoresummaryv3_inactives.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the player's team",
+       "meta": {
+        "source": "stats_boxscoresummaryv3_inactives.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "stats_boxscoresummaryv3_inactives.person_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Natural key: league, game id and player id",
+       "meta": {},
+       "name": "player_game_key",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "First and family name as the list gives them",
+       "meta": {
+        "source": "stats_boxscoresummaryv3_inactives.first_name, stats_boxscoresummaryv3_inactives.family_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Path of the landed payload the row came from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player on a team's inactive list for a game, from the newest landing of the game's summary. The league gives no reason. NBA only.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "player_game_inactive",
+     "notes": [
+      "One row per inactive player per game, from the league's box score summary. A game's list all comes from its newest landing. The feed names the player and gives no reason."
+     ],
+     "read_by": [
+      "fct_player_game_inactive"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "stats_boxscoresummaryv3_inactives"
+     ],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
        "description": "wnba or nba",
        "meta": {},
        "name": "league",
@@ -13508,6 +13924,166 @@
       {
        "description": "ADR 0005's rules (#397): counts equal and minutes within half a minute is exact, within one minute minor, anything more or any count apart a conflict; a player neither source has on the floor (the league writes zeros, ESPN nothing) is exact.",
        "name": "player_game_reconciliation_verdicts"
+      }
+     ]
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "stats_gamerotation.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League team id of the player's team",
+       "meta": {
+        "source": "stats_gamerotation.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "stats_gamerotation.person_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Natural key of the player-game: league, game id and player id",
+       "meta": {},
+       "name": "player_game_key",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's stints in the game in order, from 1",
+       "meta": {
+        "source": "derived: position by start, then end"
+       },
+       "name": "stint_number",
+       "tests": [
+        "not_null"
+       ],
+       "type": "integer"
+      },
+      {
+       "description": "Game minute the stint began, from 0 at tip-off; overtime runs on from 48",
+       "meta": {
+        "source": "stats_gamerotation.in_time_real",
+        "unit": "minutes"
+       },
+       "name": "start_minute",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Game minute the stint ended",
+       "meta": {
+        "source": "stats_gamerotation.out_time_real",
+        "unit": "minutes"
+       },
+       "name": "end_minute",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Length of the stint; 0 where the feed has the player in and out at the same instant",
+       "meta": {
+        "source": "derived: end_minute less start_minute",
+        "unit": "minutes"
+       },
+       "name": "minutes",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Points the player scored in the stint",
+       "meta": {
+        "source": "stats_gamerotation.player_pts"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points the player's team scored less the opponent's during the stint",
+       "meta": {
+        "source": "stats_gamerotation.pt_diff"
+       },
+       "name": "plus_minus",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      },
+      {
+       "description": "Path of the landed payload the row came from",
+       "meta": {},
+       "name": "_source_file",
+       "tests": [],
+       "type": "varchar"
+      }
+     ],
+     "description": "One row per player per stint on the floor in a game, from the newest landing of the game's rotation. NBA only; a game not collected has no rows.",
+     "exported_as": [],
+     "grain": null,
+     "landing": [],
+     "materialized": "table",
+     "name": "player_game_stint",
+     "notes": [
+      "One row per player per stint on the floor, typed, from the league's rotation feed. A game's stints all come from its newest landing. The feed counts tenths of a second of game time from tip-off, overtime included, so 600 of them are a minute. Stints are kept as sent: a player who goes out and back in at the same stoppage has two that touch, and a stint can last no time."
+     ],
+     "read_by": [
+      "fct_player_game_stint"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "stats_gamerotation"
+     ],
+     "unit_tests": [
+      {
+       "description": "A game landed twice: the second landing's stints are the game's, numbered by when they began. Tenths of a second become minutes, and the text \"-5.0\" a whole number.",
+       "name": "stints_come_from_the_newest_landing_in_order"
       }
      ]
     },
@@ -17350,6 +17926,8 @@
       "fct_official_listing",
       "fct_player_claim",
       "fct_player_game",
+      "fct_player_game_inactive",
+      "fct_player_game_stint",
       "fct_player_rss_item",
       "fct_player_salary",
       "fct_player_status",
@@ -19596,6 +20174,7 @@
       "assert_player_week_totals",
       "warn_event_box_agreement",
       "warn_minutes_closure",
+      "warn_stint_minutes",
       "warn_team_turnovers"
      ],
      "columns": [
@@ -20109,6 +20688,561 @@
        "name": "player_game_without_point_in_time_keeps_every_game"
       }
      ]
+    },
+    {
+     "checks": [
+      "warn_stint_minutes"
+     ],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, game and player (fct_player_game's)",
+       "meta": {},
+       "name": "player_game_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the player has no box score by the game's date and is on no roster"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Game (dim_game)",
+       "meta": {},
+       "name": "game_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {},
+       "name": "team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "fct_player_game_stint.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern)",
+       "meta": {
+        "source": "fct_player_game_stint.game_date"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id of the player's team",
+       "meta": {
+        "source": "fct_player_game_stint.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "fct_player_game_stint.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Times the player was on the floor; out and back in at one stoppage counts as two",
+       "meta": {
+        "source": "derived: rows of fct_player_game_stint"
+       },
+       "name": "stints",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Minutes on the floor: the stints added up",
+       "meta": {
+        "source": "derived: sum of the stints' minutes",
+        "unit": "minutes"
+       },
+       "name": "minutes",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Game minute the player first came on; 0 for a starter",
+       "meta": {
+        "source": "derived: earliest start_minute",
+        "unit": "minutes"
+       },
+       "name": "first_in_minute",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Game minute the player last went off; the game's length for one on the floor at the end",
+       "meta": {
+        "source": "derived: latest end_minute",
+        "unit": "minutes"
+       },
+       "name": "last_out_minute",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "The game's length: 48, and 5 more per overtime",
+       "meta": {
+        "source": "derived: latest end_minute of any player in the game",
+        "unit": "minutes"
+       },
+       "name": "game_minutes",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Minutes of the game left when the player last went off; 0 for one on the floor at the end",
+       "meta": {
+        "source": "derived: game_minutes less last_out_minute",
+        "unit": "minutes"
+       },
+       "name": "minutes_left_after_last_out",
+       "tests": [],
+       "type": "double"
+      },
+      {
+       "description": "Ingest date of the newest landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × game: first time on, last time off, the game's length and how much of it was left when the player last went off. Facts only, no reason. NBA only; a player-game without stints has no row.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "game_id",
+       "player_id"
+      ],
+      "key": "player_game_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_game_floor_time",
+     "notes": [
+      "Player x game: when the player first came on and last went off, against the game's length. Facts only: a player who last went off early may have been hurt, fouled out or rested in a decided game, and nothing here says which. The game's length is the end of its last stint: five a side are on the floor when it ends."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "fct_player_game_stint"
+     ],
+     "unit_tests": [
+      {
+       "description": "An overtime game of 53 minutes. P1 went off for good at minute 23 after two stints, 30 minutes before the end; P2 came off the bench and finished the game. Another game's length is its own.",
+       "name": "floor_time_measures_against_the_whole_game"
+      }
+     ]
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, game and player",
+       "meta": {},
+       "name": "player_game_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the player has no box score by the game's date and is on no roster"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Game (dim_game)",
+       "meta": {},
+       "name": "game_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {},
+       "name": "team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "player_game_inactive.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern)",
+       "meta": {
+        "source": "games.game_date"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id of the player's team",
+       "meta": {
+        "source": "player_game_inactive.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "player_game_inactive.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's name as the list gives it",
+       "meta": {
+        "source": "player_game_inactive.player_name"
+       },
+       "name": "player_name",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × game: the players on each team's inactive list. The league gives no reason. Not everyone who was out: a player who dressed or was listed and did not play is in fct_player_game with a comment. A game without rows had no inactive player or has not been collected. NBA only.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "game_id",
+       "player_id"
+      ],
+      "key": "player_game_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_game_inactive",
+     "notes": [
+      "Player x game: who was on a team's inactive list. NBA only. A player who dressed and did not play is not here: the box score lists them, with a note (fct_player_game.comment)."
+     ],
+     "read_by": [],
+     "read_by_pages": [],
+     "reads": [
+      "dim_player",
+      "games",
+      "player_game_inactive"
+     ],
+     "unit_tests": []
+    },
+    {
+     "checks": [],
+     "columns": [
+      {
+       "description": "Surrogate key: one row per league, game, player and stint",
+       "meta": {},
+       "name": "player_game_stint_sk",
+       "tests": [
+        "not_null",
+        "unique"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Player-game (fct_player_game)",
+       "meta": {},
+       "name": "player_game_sk",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Stint with the team the game falls in (dim_player)",
+       "meta": {
+        "null_when": "the player has no box score by the game's date and is on no roster"
+       },
+       "name": "player_sk",
+       "tests": [
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Game (dim_game)",
+       "meta": {},
+       "name": "game_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Team-season (dim_team)",
+       "meta": {},
+       "name": "team_sk",
+       "tests": [
+        "not_null",
+        "relationships"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "nba (the feed is collected for the NBA only)",
+       "meta": {},
+       "name": "league",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "Season label (2026-27)",
+       "meta": {},
+       "name": "season",
+       "tests": [],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API game id",
+       "meta": {
+        "source": "player_game_stint.game_id"
+       },
+       "name": "game_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "Date of the game (Eastern)",
+       "meta": {
+        "source": "games.game_date"
+       },
+       "name": "game_date",
+       "tests": [
+        "not_null"
+       ],
+       "type": "date"
+      },
+      {
+       "description": "League team id of the player's team",
+       "meta": {
+        "source": "player_game_stint.team_id"
+       },
+       "name": "team_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "League stats API player id",
+       "meta": {
+        "source": "player_game_stint.player_id"
+       },
+       "name": "player_id",
+       "tests": [
+        "not_null"
+       ],
+       "type": "varchar"
+      },
+      {
+       "description": "The player's stints in the game in order, from 1",
+       "meta": {
+        "source": "player_game_stint.stint_number"
+       },
+       "name": "stint_number",
+       "tests": [
+        "not_null"
+       ],
+       "type": "integer"
+      },
+      {
+       "description": "Game minute the stint began, from 0 at tip-off; overtime runs on from 48",
+       "meta": {
+        "source": "player_game_stint.start_minute",
+        "unit": "minutes"
+       },
+       "name": "start_minute",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Game minute the stint ended",
+       "meta": {
+        "source": "player_game_stint.end_minute",
+        "unit": "minutes"
+       },
+       "name": "end_minute",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Length of the stint; 0 where the feed has the player in and out at the same instant",
+       "meta": {
+        "source": "player_game_stint.minutes",
+        "unit": "minutes"
+       },
+       "name": "minutes",
+       "tests": [
+        "not_null"
+       ],
+       "type": "double"
+      },
+      {
+       "description": "Points the player scored in the stint",
+       "meta": {
+        "source": "player_game_stint.points"
+       },
+       "name": "points",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Points the player's team scored less the opponent's during the stint",
+       "meta": {
+        "source": "player_game_stint.plus_minus"
+       },
+       "name": "plus_minus",
+       "tests": [],
+       "type": "integer"
+      },
+      {
+       "description": "Ingest date of the landing the row came from",
+       "meta": {},
+       "name": "_ingest_date",
+       "tests": [],
+       "type": "date"
+      }
+     ],
+     "description": "Player × game × stint: when each player was on the floor, with their points and the point difference in it. NBA only; a game whose rotation has not been collected has no rows.",
+     "exported_as": [],
+     "grain": {
+      "columns": [
+       "league",
+       "game_id",
+       "player_id",
+       "stint_number"
+      ],
+      "key": "player_game_stint_sk"
+     },
+     "landing": [],
+     "materialized": "table",
+     "name": "fct_player_game_stint",
+     "notes": [
+      "Player x game x stint: when each player was on the floor, with their points and the score's movement in it. NBA only. A game whose rotation has not been collected has no rows."
+     ],
+     "read_by": [
+      "fct_player_game_floor_time"
+     ],
+     "read_by_pages": [],
+     "reads": [
+      "dim_player",
+      "games",
+      "player_game_stint"
+     ],
+     "unit_tests": []
     },
     {
      "checks": [],
@@ -22599,6 +23733,7 @@
     {
      "checks": [
       "assert_box_closure",
+      "assert_box_totals_present",
       "warn_minutes_closure",
       "warn_team_turnovers"
      ],
@@ -29804,6 +30939,60 @@
    "to": "dim_team"
   },
   {
+   "column": "game_sk",
+   "field": "game_sk",
+   "from": "fct_player_game_floor_time",
+   "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_floor_time",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_floor_time",
+   "to": "dim_team"
+  },
+  {
+   "column": "game_sk",
+   "field": "game_sk",
+   "from": "fct_player_game_inactive",
+   "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_inactive",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_inactive",
+   "to": "dim_team"
+  },
+  {
+   "column": "game_sk",
+   "field": "game_sk",
+   "from": "fct_player_game_stint",
+   "to": "dim_game"
+  },
+  {
+   "column": "player_sk",
+   "field": "player_sk",
+   "from": "fct_player_game_stint",
+   "to": "dim_player"
+  },
+  {
+   "column": "team_sk",
+   "field": "team_sk",
+   "from": "fct_player_game_stint",
+   "to": "dim_team"
+  },
+  {
    "column": "game_id",
    "field": "game_id",
    "from": "fct_player_prop",
@@ -30212,9 +31401,11 @@
    "cadence": "daily, morning and evening; backfills by season (ingest.yml, backfill.yml)",
    "folders": [
     "stats/boxscoreadvancedv3",
+    "stats/boxscoresummaryv3",
     "stats/boxscoretraditionalv3",
     "stats/commonallplayers",
     "stats/commonteamroster",
+    "stats/gamerotation",
     "stats/leaguedashptstats",
     "stats/leaguegamelog",
     "stats/leaguehustlestatsplayer",
@@ -30338,6 +31529,11 @@
    "description": "as_of alone pins the run's date and cuts nothing (#752): the same games all stay.",
    "model": "fct_player_game",
    "name": "player_game_without_point_in_time_keeps_every_game"
+  },
+  {
+   "description": "An overtime game of 53 minutes. P1 went off for good at minute 23 after two stints, 30 minutes before the end; P2 came off the bench and finished the game. Another game's length is its own.",
+   "model": "fct_player_game_floor_time",
+   "name": "floor_time_measures_against_the_whole_game"
   },
   {
    "description": "Each source and bookmaker keeps its last line before the start; a snapshot after the start and a quote without a league player are left out. The consensus averages the bookmakers' lines and vig-free over probabilities, counting DraftKings once although both sources carry it (The Odds API's quote on a tie).",
@@ -30563,6 +31759,11 @@
    "description": "ADR 0005's rules (#397): counts equal and minutes within half a minute is exact, within one minute minor, anything more or any count apart a conflict; a player neither source has on the floor (the league writes zeros, ESPN nothing) is exact.",
    "model": "player_game_reconciliation",
    "name": "player_game_reconciliation_verdicts"
+  },
+  {
+   "description": "A game landed twice: the second landing's stints are the game's, numbered by when they began. Tenths of a second become minutes, and the text \"-5.0\" a whole number.",
+   "model": "player_game_stint",
+   "name": "stints_come_from_the_newest_landing_in_order"
   },
   {
    "description": "Headlines from ESPN's feed each get the flag their wording gives, first match wins, and none when nothing applies. An athlete the crosswalk knows gets the league id; an article tagged twice counts two athletes; a later landing of the same article replaces the earlier one.",

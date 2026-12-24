@@ -37,7 +37,7 @@ backup:
   what:
     - "Databricks volume /Volumes/fantasyscout/raw/landing (raw landing; observed-only feeds cannot be fetched again)"
     - "R2 fantasyscout-data builds/ (seven kept; rebuildable from the landing)"
-  max_age_hours: null             # TBD: no backup of the landing exists (#1149, question for the owner)
+  max_age_hours: 30               # landing-backup.yml, daily, to the home machine's disk (#1149)
   restore_tested: null            # never
   rebuildable_from: landing       # published builds only; the landing itself is not rebuildable
 scheduled:                        # live on the home machine, not in this repo's control; see .sdlc/state.md "Live-only settings"
@@ -45,6 +45,7 @@ scheduled:                        # live on the home machine, not in this repo's
   - '\FantasyScout evening reports  17:15 ET  ingest.yml source reports  fallback cron 41 22 * * * UTC'
   - '\FantasyScout late reports 1   18:45 ET  ingest.yml source reports  fallback cron 47 23 * * * UTC'
   - '\FantasyScout late reports 2   21:15 ET  ingest.yml source reports  fallback cron 17 2 * * * UTC'
+  - '\FantasyScout night box scores 23:45 ET  ingest.yml source stats    fallback cron 7 5 * * * UTC'
 runners: [fantasyscout-runner, fantasyscout-runner-2, fantasyscout-egress-proxy, fantasyscout-ai]   # containers on the home machine (infra/runner)
 risk_paths:                       # Guarded: waits for the owner's Approve review (owner, 2026-11-30; .sdlc/state.md)
   - web/**                        # what a manager sees

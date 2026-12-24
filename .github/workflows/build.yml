@@ -1,18 +1,14 @@
 name: Build lakehouse
 
-# dbt build on Databricks: bronze and silver (and, from phase 3, gold and ops) over the landed
-# volume. Runs after every Ingest or Backfill that finishes, even one with a failed job, so one
-# failed request does not cost the day's build: the failed job has its own incident, and the
-# completeness check only counts a game missing once it has been final for more than a day
-# (the next daily window fetches it again). A cancelled run does not trigger a build. Runs by
-# hand too. A failed build opens or updates a data-incident issue; the next passing build
-# closes it. An ingest that landed only the injury reports and the other evening feeds (the
-# 23:00 UTC schedule) gets a light build: those feeds' models and everything downstream of them
-# (the board and streamers included), with every quality check; the notebooks and the Tableau
-# extract are carried from the last full build, which the morning's full build refreshes.
-# When the SQL warehouse will not start, the fallback job builds the same project on DuckDB on a
-# GitHub-hosted runner and publishes through the same gate (Build fallback, #989, ADR 0032); the
-# next build the warehouse runs carries the fallback's ledger rows back into the lakehouse.
+# Builds the lakehouse and publishes it. Runs after every Ingest or Backfill that finishes, even one
+# with a failed job, so one failed request does not cost the day's build: the failed job has its own
+# incident, and the completeness check only counts a game missing once it has been final for more
+# than a day (the next daily window fetches it again). Runs by hand too. A failed build opens or
+# updates a data-incident issue; the next passing build closes it.
+#
+# The build runs on DuckDB on a GitHub-hosted runner (build-fallback.yml, ADR 0033): every model,
+# every check, every time. The Databricks SQL warehouse, which refused to start from 2026-11-20 on,
+# is asked only by hand (the `warehouse` input); when it will not start, DuckDB builds instead.
 
 on:
   workflow_run:
@@ -36,8 +32,8 @@ on:
         description: Chaos drill, fail one error-severity check on purpose to prove the gate and the incident path
         type: boolean
         default: false
-      fallback_drill:
-        description: Fallback drill, build and publish on DuckDB as if the warehouse had refused (#989); the next build returns to the warehouse
+      warehouse:
+        description: Build on the Databricks SQL warehouse instead of DuckDB; the inputs above apply to it only
         type: boolean
         default: false
 
@@ -56,21 +52,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Any finished ingest or backfill builds what landed. A cancelled one too (#403): Ingest and
-  # Backfill share the stats concurrency groups, and GitHub cancels a pending job when a third
-  # queues, so a cancelled daily ingest may still have landed the ESPN feeds and the reports.
+  # By hand only (ADR 0033).
   dbt:
     name: dbt build on Databricks
-    if: >-
-      (github.event_name == 'workflow_dispatch' && !inputs.fallback_drill) ||
-      github.event.workflow_run.conclusion == 'success' ||
-      github.event.workflow_run.conclusion == 'failure' ||
-      github.event.workflow_run.conclusion == 'cancelled' ||
-      github.event.workflow_run.conclusion == 'timed_out'
+    if: github.event_name == 'workflow_dispatch' && inputs.warehouse
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: lakehouse
-    # whether the warehouse answered: the fallback job below runs when it did not (#989)
+    # whether the warehouse answered: the DuckDB job below runs when it did not (#989)
     outputs:
       context: ${{ steps.context.outcome }}
       warehouse: ${{ steps.warehouse.outcome }}
@@ -318,7 +307,7 @@ jobs:
           DETAIL="Steps: dbt build $S_BUILD, gate $S_GATE, export $S_EXPORT, notebooks $S_NOTEBOOKS, extract $S_EXTRACT, promote $S_PROMOTE, sheet push $S_SHEETS."
           [ "${PLAN_LIGHT:-}" = "true" ] && DETAIL="Light build (the ingest landed the reports only; selector: $PLAN_SELECT). $DETAIL"
           [ -n "$failed" ] && DETAIL="Failed: ${failed#, }. $DETAIL"
-          case "$failed" in ", warehouse"*) DETAIL="The SQL warehouse would not start; the Build fallback job below builds on DuckDB and publishes instead (runbook, Fallback build on DuckDB). $DETAIL" ;; esac
+          case "$failed" in ", warehouse"*) DETAIL="The SQL warehouse would not start; the Build job below builds on DuckDB and publishes instead (runbook, The build on DuckDB). $DETAIL" ;; esac
           echo "$DETAIL"
           # One row per build in ops.build_log (run, trigger, gate, build id, step timings, rows)
           # and the same as this run's step summary. Never hides the incident.
@@ -357,17 +346,17 @@ jobs:
           token: ${{ github.token }}
 
   # An ingest that was cancelled or timed out (a self-hosted job queued until GitHub gave up on
-  # it, a stats job killed at its limit) still builds what landed (the dbt job above). When that
+  # it, a stats job killed at its limit) still builds what landed (the DuckDB job below). When that
   # build did not complete either, nothing ran: this opens an incident, and the next passing build
-  # closes it (the two close steps above). A build that ran and failed opens its own incident.
+  # closes it (the last steps of the build). A build that ran and failed opens its own incident.
   cancelled-ingest:
     name: Note a cancelled or timed-out ingest
-    needs: dbt
+    needs: fallback
     if: >-
       always() &&
       github.event_name == 'workflow_run' &&
       (github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'timed_out') &&
-      needs.dbt.result != 'success' && needs.dbt.result != 'failure'
+      needs.fallback.result != 'success' && needs.fallback.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -382,17 +371,22 @@ jobs:
           area: area:ops
           detail: "${{ github.event.workflow_run.name }} ended ${{ github.event.workflow_run.conclusion }} (${{ github.event.workflow_run.html_url }}), so no build ran. A self-hosted job that found no runner is cancelled after a day in the queue: check the home runners (infra/runner). Run Ingest by hand with source espn (then reports) so a build runs without the runner, and source stats with since set to the first missed day once the runner is back (runbook, Home runner offline); the next passing build closes this."
 
-  # The second road (#989, ADR 0032): the warehouse would not start, so the same project builds on
-  # DuckDB on a hosted runner and publishes through the same gate. It holds this run's r2-publish
-  # group, so it never races another publish.
+  # The main road (ADR 0033): DuckDB on a hosted runner, through the publish gate. Any finished
+  # ingest or backfill builds what landed, a cancelled one too (#403): Ingest and Backfill share the
+  # stats concurrency groups, and GitHub cancels a pending job when a third queues, so a cancelled
+  # daily ingest may still have landed the ESPN feeds and the reports. It holds this run's
+  # r2-publish group, so it never races another publish.
   fallback:
-    name: Build fallback
+    name: Build
     needs: dbt
-    # or on purpose, by hand: the fallback drill (#989) skips the warehouse and publishes from here
     if: >-
       always() &&
-      (needs.dbt.outputs.warehouse == 'failure' || needs.dbt.outputs.context == 'failure' ||
-      (github.event_name == 'workflow_dispatch' && inputs.fallback_drill))
+      ((github.event_name == 'workflow_dispatch' && !inputs.warehouse) ||
+      needs.dbt.outputs.warehouse == 'failure' || needs.dbt.outputs.context == 'failure' ||
+      github.event.workflow_run.conclusion == 'success' ||
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled' ||
+      github.event.workflow_run.conclusion == 'timed_out')
     uses: ./.github/workflows/build-fallback.yml
     with:
       mode: publish
@@ -405,7 +399,7 @@ jobs:
   bundle:
     name: Deploy the Asset Bundle
     needs: dbt
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy_bundle
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.deploy_bundle
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: lakehouse

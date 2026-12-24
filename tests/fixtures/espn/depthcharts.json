@@ -1,0 +1,202 @@
+{
+ "depthchart": [
+  {
+   "id": "1",
+   "name": "Depth Chart",
+   "positions": {
+    "pg": {
+     "athletes": [
+      {
+       "id": "4396907",
+       "displayName": "Darius Garland",
+       "injuries": []
+      },
+      {
+       "id": "5254165",
+       "displayName": "Keaton Wagler",
+       "injuries": [
+        {
+         "date": "2026-12-23T01:04Z",
+         "longComment": "Wagler will miss his first outing of the season due to left groin soreness. He earned his first career start in Monday's loss to Denver due to the absence of Darius Garland (rest), though it was certainly not one to remember for the 2026 first-round pick. Garland is expected to return to the lineup against Golden State, and Jalen Pickett should see an expanded role off the bench with Wagler sidelined.",
+         "shortComment": "Wagler (groin) has been ruled out for Wednesday's game against the Warriors, NBA writer Justin Russo reports.",
+         "status": "Out",
+         "type": {
+          "abbreviation": "O",
+          "description": "out",
+          "id": "4",
+          "name": "INJURY_STATUS_OUT"
+         }
+        }
+       ]
+      }
+     ],
+     "position": {
+      "abbreviation": "PG",
+      "displayName": "Point Guard",
+      "id": "1",
+      "leaf": true,
+      "name": "Point Guard",
+      "parent": {
+       "abbreviation": "G",
+       "displayName": "Guard",
+       "id": "3",
+       "leaf": false,
+       "name": "Guard"
+      }
+     }
+    },
+    "sg": {
+     "athletes": [
+      {
+       "id": "3913176",
+       "displayName": "Brandon Ingram",
+       "injuries": []
+      },
+      {
+       "id": "5254165",
+       "displayName": "Keaton Wagler",
+       "injuries": [
+        {
+         "date": "2026-12-23T01:04Z",
+         "longComment": "Wagler will miss his first outing of the season due to left groin soreness. He earned his first career start in Monday's loss to Denver due to the absence of Darius Garland (rest), though it was certainly not one to remember for the 2026 first-round pick. Garland is expected to return to the lineup against Golden State, and Jalen Pickett should see an expanded role off the bench with Wagler sidelined.",
+         "shortComment": "Wagler (groin) has been ruled out for Wednesday's game against the Warriors, NBA writer Justin Russo reports.",
+         "status": "Out",
+         "type": {
+          "abbreviation": "O",
+          "description": "out",
+          "id": "4",
+          "name": "INJURY_STATUS_OUT"
+         }
+        }
+       ]
+      }
+     ],
+     "position": {
+      "abbreviation": "SG",
+      "displayName": "Shooting Guard",
+      "id": "2",
+      "leaf": true,
+      "name": "Shooting Guard",
+      "parent": {
+       "abbreviation": "G",
+       "displayName": "Guard",
+       "id": "3",
+       "leaf": false,
+       "name": "Guard"
+      }
+     }
+    },
+    "sf": {
+     "athletes": [
+      {
+       "id": "4065778",
+       "displayName": "Max Strus",
+       "injuries": []
+      },
+      {
+       "id": "4702352",
+       "displayName": "Kobe Sanders",
+       "injuries": []
+      }
+     ],
+     "position": {
+      "abbreviation": "SF",
+      "displayName": "Small Forward",
+      "id": "5",
+      "leaf": true,
+      "name": "Small Forward",
+      "parent": {
+       "abbreviation": "F",
+       "displayName": "Forward",
+       "id": "7",
+       "leaf": false,
+       "name": "Forward"
+      }
+     }
+    },
+    "pf": {
+     "athletes": [
+      {
+       "id": "3064290",
+       "displayName": "Aaron Gordon",
+       "injuries": []
+      },
+      {
+       "id": "4702352",
+       "displayName": "Kobe Sanders",
+       "injuries": []
+      }
+     ],
+     "position": {
+      "abbreviation": "PF",
+      "displayName": "Power Forward",
+      "id": "6",
+      "leaf": true,
+      "name": "Power Forward",
+      "parent": {
+       "abbreviation": "F",
+       "displayName": "Forward",
+       "id": "7",
+       "leaf": false,
+       "name": "Forward"
+      }
+     }
+    },
+    "c": {
+     "athletes": [
+      {
+       "id": "3448",
+       "displayName": "Brook Lopez",
+       "injuries": []
+      },
+      {
+       "id": "4432170",
+       "displayName": "Isaiah Jackson",
+       "injuries": [
+        {
+         "date": "2026-12-23T01:07Z",
+         "longComment": "Jackson will now miss his second consecutive outing due to an illness, which also forced him out of Sunday's loss to Indiana after eight minutes of play. Brook Lopez and Yanic Konan Niederhauser will handle the minutes at the five. Jackson's next chance to return to the court will arrive Saturday against the Grizzlies.",
+         "shortComment": "Jackson (illness) has been ruled out for Wednesday's game against the Warriors, NBA writer Justin Russo reports.",
+         "status": "Out",
+         "type": {
+          "abbreviation": "O",
+          "description": "out",
+          "id": "4",
+          "name": "INJURY_STATUS_OUT"
+         }
+        }
+       ]
+      }
+     ],
+     "position": {
+      "abbreviation": "C",
+      "displayName": "Center",
+      "id": "9",
+      "leaf": false,
+      "name": "Center"
+     }
+    }
+   }
+  }
+ ],
+ "season": {
+  "name": "Regular Season",
+  "type": 2,
+  "year": 2027
+ },
+ "status": "success",
+ "team": {
+  "abbreviation": "LAC",
+  "clubhouse": "https://www.espn.com/nba/team/_/name/lac/la-clippers",
+  "color": "12173f",
+  "displayName": "LA Clippers",
+  "id": "12",
+  "location": "LA",
+  "logo": "https://a.espncdn.com/i/teamlogos/nba/500/lac.png",
+  "name": "Clippers",
+  "recordSummary": "5-23",
+  "seasonSummary": "2026-27",
+  "standingSummary": "4th in Pacific Division"
+ },
+ "timestamp": "2026-12-23T22:35:42Z"
+}
