@@ -196,10 +196,10 @@ def assemble(
             maker.close()
     log(f"  players: {player_count} files")
 
-    # Per-game time on the floor, which a player's page reads for the game it shows.
+    # Time on the floor in each team's games, which a player's page reads for the game it shows.
     floors = floor_files(source)
-    for game_id, payload in floors.items():
-        build.files[f"floor/nba/{game_id}.json"] = to_json(payload)
+    for team_id, payload in floors.items():
+        build.files[f"floor/nba/{team_id}.json"] = to_json(payload)
     log(f"  floor: {len(floors)} files")
 
     build.manifest = {
