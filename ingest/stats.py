@@ -692,6 +692,12 @@ class StatsIngestor:
             (request, self._try(request, summary)) for request in self.planner.season_requests()
         ]
         gamelog_body = next((body for request, body in season if request == gamelog), None)
+        if gamelog_body is None:
+            # Asked again and refused: the failure is recorded, and the day's earlier list still
+            # says which games to look for.
+            scope = Scope(SOURCE, gamelog.endpoint, self.planner.league, self.planner.season)
+            if self.landing.already_landed_today(scope, gamelog.key):
+                gamelog_body = self.landing.read_latest(scope, gamelog.key)
         directory_body = next(
             (body for request, body in season if request.endpoint == "commonallplayers"), None
         )

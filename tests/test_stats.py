@@ -292,6 +292,22 @@ def test_a_late_run_lands_the_games_played_since_the_morning(tmp_path: Path) -> 
     assert len(asked) == 1 + len(games) + 2
 
 
+def test_a_late_run_refused_the_game_list_plans_from_the_mornings(tmp_path: Path) -> None:
+    """A box score the morning missed is still fetched when the list cannot be asked for again."""
+    planner = StatsPlanner("wnba", "2026")
+    now = datetime(2026, 10, 27, 12, tzinfo=UTC)
+
+    def run(status_for: dict[str, int]) -> RunSummary:
+        landing = Landing(LocalBackend(tmp_path), ingest_date=now.date())
+        return StatsIngestor(fixture_client(status_for), landing, planner, now=now).run()
+
+    morning = run({"boxscoretraditionalv3": 500})
+    late = run({"leaguegamelog": 500})
+    assert late.games == morning.games > 0
+    assert late.landed == morning.games, "the box scores the morning missed"
+    assert not late.ok, "the refused list is still a failure of the run"
+
+
 def test_failed_endpoint_is_recorded_and_the_rest_still_lands(tmp_path: Path) -> None:
     planner = StatsPlanner("wnba", "2026")
     now = datetime(2026, 10, 27, 12, tzinfo=UTC)
