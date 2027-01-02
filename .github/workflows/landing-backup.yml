@@ -4,7 +4,8 @@ name: Back up the landing
 # the only other copy, and the observed-only feeds (statuses, ownership, news, waiver trends) cannot
 # be fetched again. It runs on the home runner, whose /backup is a folder of the host
 # (infra/runner/compose.yml), and copies what is new or replaced since through the Files API, which
-# needs no SQL warehouse. It never deletes: a payload the volume loses stays in the copy. Nothing is uploaded.
+# needs no SQL warehouse. It never deletes: a payload the volume loses stays in the copy, and one it
+# replaces is replaced here. Nothing is uploaded.
 # How to restore: docs/runbooks/deploy-rollback.md, "Restore from backup".
 
 on:

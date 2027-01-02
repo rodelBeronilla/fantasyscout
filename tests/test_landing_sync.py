@@ -104,6 +104,27 @@ def test_a_file_replaced_since_the_copy_is_taken_again_and_nothing_else(tmp_path
     assert out.joinpath(*late.parts).read_bytes() == b'{"b": 3}'
 
 
+def test_a_file_replaced_while_it_was_read_is_taken_on_the_next_sync(tmp_path: Path) -> None:
+    late = PurePosixPath("landing/stats/playergamelogs/nba/2024-25/2025-04-14/regular.json")
+
+    class Replaced(LocalBackend):
+        listed = 100.0  # by the source's own clock
+
+        def modified(self, path: PurePosixPath) -> float | None:
+            return self.listed
+
+    volume = Replaced(tmp_path / "volume")
+    volume.write_bytes(late, b"old")
+    out = tmp_path / "mirror"
+    assert sync(volume, out, [late]).copied == 1
+    # replaced a second after the listing, long before the copy was written here
+    volume.write_bytes(late, b"new")
+    volume.listed = 101.0
+    assert sync(volume, out, [late]).copied == 1
+    assert out.joinpath(*late.parts).read_bytes() == b"new"
+    assert sync(volume, out, [late]).present == 1
+
+
 class Flaky:
     """A source whose first two reads of each file fail, as a rate-limited Files API does."""
 

@@ -144,7 +144,8 @@ def sync(
 
     def current(path: PurePosixPath) -> bool:
         target = out.joinpath(*path.parts)
-        return target.exists() and target.stat().st_mtime >= (source.modified(path) or 0)
+        # (a hundredth of a second, as a disk may round the time)
+        return target.exists() and target.stat().st_mtime + 0.01 >= (source.modified(path) or 0)
 
     todo = [f for f in files if not current(f)]
 
@@ -159,6 +160,9 @@ def sync(
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".part")
         partial.write_bytes(body)
+        if written := source.modified(path):
+            # the source's own time, as listed: a file replaced while it was read is taken next time
+            os.utime(partial, (written, written))
         partial.replace(target)  # a run killed mid-copy leaves no half-written payload
         return len(body)
 
