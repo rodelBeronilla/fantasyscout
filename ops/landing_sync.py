@@ -6,9 +6,9 @@ A point-in-time build runs on DuckDB only (ADR 0018), so the walk-forward harnes
 local copy of the landing volume. A checkpoint needs its season and the two before it (the
 projection's three seasons), never the whole volume: this copies every payload under
 ``landing/<source>/<endpoint>/<league>/<season>/`` for the seasons named, skipping files already
-present (a landed path never changes; a re-landing gets a new ingest date) and the ingest's
-own ``_index.json`` bookkeeping. It reads the volume through the Files API, so it uses no SQL
-warehouse time.
+present and the ingest's own ``_index.json`` bookkeeping. A landing of a later day gets a new path,
+but a second one the same day replaces its file, so a copy older than its file is taken again.
+It reads the volume through the Files API, so it uses no SQL warehouse time.
 
 The fallback build (#989) mirrors the whole landing instead, to build on DuckDB when the warehouse
 refuses: ``--season all`` takes every season folder each feed has, ``--ops`` adds the ingest's run
@@ -51,9 +51,11 @@ LIST_WORKERS = 4
 
 
 class Source(Protocol):
-    """What the sync reads: a folder's own entries, and a file's bytes."""
+    """What the sync reads: a folder's own entries, when a file was written, and its bytes."""
 
     def list_directory(self, directory: PurePosixPath) -> list[tuple[PurePosixPath, bool]]: ...
+
+    def modified(self, path: PurePosixPath) -> float | None: ...
 
     def read_bytes(self, path: PurePosixPath) -> bytes | None: ...
 
@@ -131,13 +133,20 @@ def sync(
     rounds: int = ROUNDS,
     sleep: Callable[[float], None] = time.sleep,
 ) -> SyncResult:
-    """Copy the files not yet under ``out``; a file the source no longer has is counted missing.
+    """Copy the files not yet under ``out``, or replaced since they were copied.
+
+    A file the source no longer has is counted missing.
 
     A read that fails (the Files API answers 429 when several mirrors run at once, #806) does not
     end the sync: the failed files are tried again in later rounds, after a pause that doubles
     each round, and only those still failing after the last round are reported.
     """
-    todo = [f for f in files if not out.joinpath(*f.parts).exists()]
+
+    def current(path: PurePosixPath) -> bool:
+        target = out.joinpath(*path.parts)
+        return target.exists() and target.stat().st_mtime >= (source.modified(path) or 0)
+
+    todo = [f for f in files if not current(f)]
 
     def copy(path: PurePosixPath) -> int | Exception | None:
         try:

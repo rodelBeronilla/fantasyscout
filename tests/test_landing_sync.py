@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
 
@@ -88,6 +89,21 @@ def test_a_sync_copies_once_and_counts_what_the_volume_lost(tmp_path: Path) -> N
     assert gone.missing == 1
 
 
+def test_a_file_replaced_since_the_copy_is_taken_again_and_nothing_else(tmp_path: Path) -> None:
+    """A second landing the same day keeps its path: the copy takes the later one (#1238)."""
+    volume = _volume(tmp_path / "volume")
+    out = tmp_path / "mirror"
+    files = plan(volume, ["nba"], ["2023-24", "2024-25"])
+    sync(volume, out, files)
+    late = PurePosixPath("landing/stats/playergamelogs/nba/2024-25/2025-04-14/regular.json")
+    volume.write_bytes(late, b'{"b": 3}')
+    copied_at = out.joinpath(*late.parts).stat().st_mtime
+    os.utime(tmp_path.joinpath("volume", *late.parts), (copied_at + 60, copied_at + 60))
+    again = sync(volume, out, files)
+    assert (again.copied, again.present) == (1, 3)
+    assert out.joinpath(*late.parts).read_bytes() == b'{"b": 3}'
+
+
 class Flaky:
     """A source whose first two reads of each file fail, as a rate-limited Files API does."""
 
@@ -97,6 +113,9 @@ class Flaky:
 
     def list_directory(self, directory: PurePosixPath) -> list[tuple[PurePosixPath, bool]]:
         return self.inner.list_directory(directory)
+
+    def modified(self, path: PurePosixPath) -> float | None:
+        return self.inner.modified(path)
 
     def list_files(self, directory: PurePosixPath) -> list[PurePosixPath]:
         return self.inner.list_files(directory)
