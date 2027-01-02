@@ -404,6 +404,7 @@ def test_the_volume_backend_lists_a_folder_through_the_files_api() -> None:
             {
                 "path": f"{v}/2026-10-27/1.json",
                 "is_directory": False,
+                "last_modified": 1793102400500,
             },
             {
                 "path": f"{v}/2026-10-27/1.meta.json",
@@ -438,4 +439,6 @@ def test_the_volume_backend_lists_a_folder_through_the_files_api() -> None:
         "landing/stats/leaguegamelog/wnba/2026/_index.json",
     ]
     assert any("page_token=p2" in c for c in calls)
+    # the API tells when a file was written in milliseconds; one it says nothing of has no time
+    assert [backend.modified(f) for f in files] == [1793102400.5, None, None]
     assert backend.list_files(PurePosixPath("landing/nowhere")) == []

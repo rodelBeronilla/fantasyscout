@@ -179,6 +179,11 @@ class LocalBackend:
             (PurePosixPath(p.relative_to(self.root).as_posix()), p.is_dir()) for p in base.iterdir()
         )
 
+    def modified(self, path: PurePosixPath) -> float | None:
+        """When the file was last written, in seconds since the epoch; None where there is none."""
+        target = self._resolve(path)
+        return target.stat().st_mtime if target.is_file() else None
+
     def ensure_directory(self, path: PurePosixPath) -> None:
         self._resolve(path).mkdir(parents=True, exist_ok=True)
 
@@ -214,6 +219,7 @@ class VolumeBackend:
             headers=headers, auth=auth, transport=transport, timeout=timeout
         )
         self._known_dirs: set[str] = set()
+        self._modified: dict[PurePosixPath, float] = {}
         self._dir_lock = threading.Lock()
 
     def close(self) -> None:
@@ -295,6 +301,10 @@ class VolumeBackend:
         """The directory's own entries (not recursive), each with whether it is a directory."""
         return self._walk(directory, recursive=False)
 
+    def modified(self, path: PurePosixPath) -> float | None:
+        """When a file listed earlier was last written, in seconds since the epoch."""
+        return self._modified.get(path)
+
     def list_files(self, directory: PurePosixPath) -> list[PurePosixPath]:
         """Every file under the directory, recursively (the Files API directory listing)."""
         return [p for p, is_dir in self._walk(directory, recursive=True) if not is_dir]
@@ -336,6 +346,8 @@ class VolumeBackend:
                         pending.append(relative)
                     else:
                         out.append((relative, is_dir))
+                    if not is_dir and item.get("last_modified"):
+                        self._modified[relative] = int(item["last_modified"]) / 1000  # from ms
                 token = body.get("next_page_token") or None
                 if not token:
                     break
