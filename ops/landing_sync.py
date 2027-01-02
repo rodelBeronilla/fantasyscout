@@ -143,11 +143,18 @@ def sync(
     """
 
     def current(path: PurePosixPath) -> bool:
-        target = out.joinpath(*path.parts)
+        try:
+            held = out.joinpath(*path.parts).stat().st_mtime
+        except FileNotFoundError:
+            return False
         # (a hundredth of a second, as a disk may round the time)
-        return target.exists() and target.stat().st_mtime + 0.01 >= (source.modified(path) or 0)
+        return held + 0.01 >= (source.modified(path) or 0)
 
-    todo = [f for f in files if not current(f)]
+    # Several at once: from a container to the host's disk each look takes milliseconds, and the
+    # whole landing is 160,000 files.
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        present = list(pool.map(current, files))
+    todo = [f for f, is_held in zip(files, present, strict=True) if not is_held]
 
     def copy(path: PurePosixPath) -> int | Exception | None:
         try:
