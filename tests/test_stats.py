@@ -10,7 +10,7 @@ import pytest
 
 from ingest.http import League, Throttle, ThrottledClient
 from ingest.land import LandOptions, plan_lines
-from ingest.run import describe
+from ingest.run import RunSummary, describe
 from ingest.stats import (
     CLOSURE_STATS,
     TRACKING_MEASURES,
@@ -232,12 +232,12 @@ def test_run_lands_everything_then_reruns_as_a_no_op(tmp_path: Path) -> None:
     )
     assert sidecar["params"]["LeagueID"] == "10" and sidecar["status"] == 200
 
-    requests_made = 0
+    asked: list[str] = []
 
     def counting(request: httpx.Request) -> httpx.Response:
-        nonlocal requests_made
-        requests_made += 1
-        return httpx.Response(500)
+        asked.append(request.url.path.rsplit("/", 1)[-1])
+        known = asked[-1] == "leaguegamelog"
+        return httpx.Response(200 if known else 500, content=fixture(asked[-1]) if known else b"")
 
     silent = ThrottledClient(
         Throttle(max_retries=0),
@@ -248,9 +248,64 @@ def test_run_lands_everything_then_reruns_as_a_no_op(tmp_path: Path) -> None:
     again = StatsIngestor(
         silent, Landing(LocalBackend(tmp_path), ingest_date=now.date()), planner, now=now
     ).run()
-    assert requests_made == 0, "a same-day rerun must not touch the network"
-    assert again.ok and again.skipped == expected and again.landed == 0
-    assert again.games == len(games), "game planning still works from the landed game log"
+    assert asked == ["leaguegamelog"], "a same-day rerun asks for the list of games alone"
+    assert again.ok and again.skipped == expected - 1 and again.landed == 0
+
+
+def test_a_late_run_lands_the_games_played_since_the_morning(tmp_path: Path) -> None:
+    """The night's games are found the same day, and are all that is fetched for them."""
+    planner = StatsPlanner("wnba", "2026")
+    now = datetime(2026, 10, 27, 12, tzinfo=UTC)
+    whole = json.loads(fixture("leaguegamelog"))
+    rows = whole["resultSets"][0]["rowSet"]
+    at = whole["resultSets"][0]["headers"].index("GAME_ID")
+    late = rows[0][at]
+    morning = json.loads(fixture("leaguegamelog"))
+    morning["resultSets"][0]["rowSet"] = [r for r in rows if r[at] != late]
+    log = json.dumps(morning).encode()
+    asked: list[str] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        if request.url.path.endswith("/leaguegamelog"):
+            return httpx.Response(200, content=log)
+        return httpx.Response(200, content=fixture_for(request))
+
+    def run() -> RunSummary:
+        client = ThrottledClient(
+            Throttle(max_retries=0),
+            transport=httpx.MockTransport(serve),
+            sleep=lambda _: None,
+            clock=lambda: 0.0,
+        )
+        landing = Landing(LocalBackend(tmp_path), ingest_date=now.date())
+        return StatsIngestor(client, landing, planner, now=now).run()
+
+    assert run().ok
+    asked.clear()
+    log = json.dumps(whole).encode()
+    assert run().ok
+    assert sum("leaguegamelog" in url for url in asked) == 1
+    # beside that game's own payloads, the rosters of two teams the morning's list did not name
+    games = [url for url in asked if "GameID=" in url]
+    assert len(games) == 3 and all(f"GameID={late}" in url for url in games)
+    assert len(asked) == 1 + len(games) + 2
+
+
+def test_a_late_run_refused_the_game_list_plans_from_the_mornings(tmp_path: Path) -> None:
+    """A box score the morning missed is still fetched when the list cannot be asked for again."""
+    planner = StatsPlanner("wnba", "2026")
+    now = datetime(2026, 10, 27, 12, tzinfo=UTC)
+
+    def run(status_for: dict[str, int]) -> RunSummary:
+        landing = Landing(LocalBackend(tmp_path), ingest_date=now.date())
+        return StatsIngestor(fixture_client(status_for), landing, planner, now=now).run()
+
+    morning = run({"boxscoretraditionalv3": 500})
+    late = run({"leaguegamelog": 500})
+    assert late.games == morning.games > 0
+    assert late.landed == morning.games, "the box scores the morning missed"
+    assert not late.ok, "the refused list is still a failure of the run"
 
 
 def test_failed_endpoint_is_recorded_and_the_rest_still_lands(tmp_path: Path) -> None:
