@@ -620,12 +620,17 @@ class StatsIngestor:
         A request is skipped when it already landed today, or, for a game played on ``played``,
         when its payload is settled (landed at least two days after the game). ``again`` asks
         for a settled game once more, because the game log has moved past its box score.
+
+        The season's game log is the exception: it says which games there are to fetch, so every
+        run asks for it. Skipped as landed that morning, it hid the night's games from a late run.
         """
         league = self.planner.league
         scope = Scope(SOURCE, request.endpoint, league, self.planner.season)
         if played is not None and not again and self.landing.settled(scope, request.key, played):
             return None, None
-        if self.landing.already_landed_today(scope, request.key):
+        if request != self.planner.gamelog_request() and self.landing.already_landed_today(
+            scope, request.key
+        ):
             return None, self.landing.read_latest(scope, request.key)
         url = request.url(league)
         response = self.client.get(url, params=request.params, headers=stats_headers(league))
